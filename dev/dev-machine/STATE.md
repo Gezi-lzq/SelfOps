@@ -87,6 +87,7 @@
 - Google Cloud CLI 版本：`586.0.0`，由 apt 管理
 - Nowledge Mem Docker deploy：`/home/debian/nowledge-mem/community/docker`
   - 容器：`nowledge-mem`，镜像 `docker.io/nowledgelabs/mem:0.10.89`
+  - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
   - controller：`nmemctl 2.4.0`
   - 监听：`0.0.0.0:14242`，通过 NetBird/内网访问；不挂到公网 Caddy path
   - auto-update sidecar：`nowledge-mem-updater`，当前 enabled/running/healthy
