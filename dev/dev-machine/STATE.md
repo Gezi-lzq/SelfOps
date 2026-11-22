@@ -33,7 +33,7 @@
 - CLIProxyAPI 管理密钥文件：`/home/debian/cliproxyapi/.management-secret`，权限 `600`，不提交仓库
 - CLIProxyAPI 监听：`0.0.0.0:8317`
 - CLIProxyAPI systemd user service：`cliproxyapi.service`，当前运行中，尚未 enable
-- magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.1330`，2026-10-23 更新）；systemd user service `magpie.service` 已启用并运行；API 监听 `127.0.0.1:3425`，Web 管理页监听 `127.0.0.1:3430`；公网 `/magpie-ui/` 使用独立 Basic Auth，`/magpie/*` 使用独立 Magpie Gateway Key；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由
+- magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.1330`，2026-10-23 更新）；systemd user service `magpie.service` 已启用并运行；API 监听 `127.0.0.1:3425`，Web 管理页监听 `127.0.0.1:3430`；公网 `/magpie-ui/` 使用独立 Basic Auth，`/magpie/*` 使用独立 Magpie Gateway Key；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 已启用 You.com 免费入口（无 key，Magpie 标注每日 100 次），本机暂未运行第二个免费搜索后端
 - Obelisk CLI 版本：`0.2.5`
 - Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
