@@ -147,21 +147,6 @@
 		reverse_proxy 127.0.0.1:14242
 	}
 
-	# Nowledge Mem web UI: stable public entry that 302-redirects to the current
-	# nmem cloudflared quick tunnel. The nmem-redirect service (127.0.0.1:8781)
-	# reads the live tunnel URL from cloudflared metrics. The UI needs its own
-	# tunnel root because its SPA uses absolute asset paths that break under a
-	# prefix-stripped subpath proxy; the API above does not have that problem.
-	handle /nmem {
-		uri strip_prefix /nmem
-		reverse_proxy 127.0.0.1:8781
-	}
-
-	handle /nmem/* {
-		uri strip_prefix /nmem
-		reverse_proxy 127.0.0.1:8781
-	}
-
 	@root path /
 	handle @root {
 		rewrite * /index.html

@@ -35,7 +35,6 @@ browser
 /magpie/*       Magpie 模型 API（Native Gateway Key）
 /mcp/           Nowledge Mem MCP 端点（稳定直代，无 302，MCP server 后端）
 /nmem-api/*     Nowledge Mem REST API（稳定直代，无 302）
-/nmem           Nowledge Mem Web UI（302 跳转到专用 cloudflared tunnel）
 /ducter/        Ducter personal AI（本机 Codex，设备配对）
 ```
 
@@ -100,8 +99,7 @@ dev/dev-machine/herdr-status/
 - `herdr-status` 和 `/herdr/history` 是只读页面，目前不额外加 basic auth。
 - `nmem` 读写全量个人记忆，公网仅靠 nmem 自带 API key 保护，已接受此风险：
   - API/MCP（`/nmem-api/*`、`/mcp/`）走 herdr 现有 ngrok 域名的稳定直代，直连 nmem 14242。
-  - Web UI（`/nmem`）经独立 cloudflared tunnel。
-  - metrics 端口（20250）与 `nmem-redirect`（8781）都只监听 `127.0.0.1`。
+  - nmem Web UI 独立入口已下线。
 - ngrok token、ttyd 密码、Cloudflare tunnel 状态都只保存在本地配置或 provider 侧，不写入仓库。
 
 本地敏感文件：
@@ -156,8 +154,6 @@ mise run herdr-web:install
 ~/.config/systemd/user/herdr-web-proxy.service
 ~/.config/systemd/user/herdr-web-ngrok.service
 ~/.config/systemd/user/herdr-web-cloudflared.service
-~/.config/systemd/user/nmem-cloudflared.service
-~/.config/systemd/user/nmem-redirect.service
 ```
 
 需要调整时编辑本地 env：
@@ -377,38 +373,9 @@ REST: https://<ngrok域名>/nmem-api/*  -> Caddy :8780 strip /nmem-api -> nmem 1
 
 `/mcp/` 是 MCP server 的稳定后端入口。鉴权由 nmem 自带 API key 负责（不带 key 返回 401），nmem 不对 Host 头敏感，经 ngrok/Caddy 改写 Host 无影响。
 
-**Web UI：独占一个 cloudflared tunnel 根域名（302 入口）**
+**Web UI 入口已下线**
 
-nmem Web UI 是 SPA，HTML 内资源用绝对路径 `/app/assets/...`。经 Caddy strip 前缀的子路径反代会让浏览器丢掉前缀、资源 404、Web UI 白屏。所以 UI 不走子路径反代，而是**独占一个 cloudflared quick tunnel 根域名**：
-
-```text
-固定入口 <ngrok域名>/nmem/*
-  -> Caddy :8780 strip /nmem -> nmem-redirect 127.0.0.1:8781
-  -> 读 cloudflared metrics (127.0.0.1:20250) 取当前 tunnel URL -> 302
-  -> 浏览器直连 https://<随机>.trycloudflare.com/<子路径> -> nmem 14242
-```
-
-quick tunnel 的 URL 重启会变，`nmem-redirect` 每次请求实时读 metrics，所以固定入口 `/nmem` 始终可用。UI 只在浏览器里查看，302 跳转可以接受。herdr 的 ngrok 完全不受影响，三者并存。
-
-相关文件：
-
-```text
-bin/nmem-cloudflared   cloudflared quick tunnel (--url 14242 --metrics 20250)
-bin/nmem-redirect      读 metrics -> 302 的最小 python 服务 (127.0.0.1:8781)
-bin/nmem-url           从 metrics 直接打印当前 tunnel URL
-systemd/nmem-cloudflared.service
-systemd/nmem-redirect.service
-```
-
-API/MCP 直代只需要 Caddy route（`/mcp/`、`/nmem-api/*`），不依赖上面的 cloudflared tunnel；UI 入口 `/nmem` 才依赖 tunnel + redirect。
-
-启停：
-
-```bash
-mise run herdr-web:start-nmem     # 启动 UI tunnel + redirect（API/MCP 只要 Caddy 在跑即可）
-mise run herdr-web:enable-nmem    # 登录后自启
-mise run herdr-web:nmem-url       # 打印当前 nmem UI tunnel URL
-```
+`nmem-cloudflared.service` 与 `nmem-redirect.service` 已停用并移除。`/mcp/` 和 `/nmem-api/*` 保留为稳定的 Caddy 直代入口。
 
 ## 验证清单
 
