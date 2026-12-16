@@ -1,6 +1,6 @@
 # 开发机目标状态
 
-日期：2026-07-27
+日期：2026-12-16
 
 目标：把 `gezi-dev` 作为长期个人开发机，用 SelfOps 记录配置、依赖和关键变更。
 
@@ -11,7 +11,7 @@
 - SSH：`ssh gezi-dev`
 - IP：`10.1.0.240/24`
 - 系统：Debian 13.5
-- 规格：16 cores / 32 GiB
+- 规格：16 cores / 64 GiB
 - 系统盘：100 GiB
 - 独占 NVMe：Samsung 990 PRO 1 TB
 
@@ -68,7 +68,7 @@
 - system containerd 数据放 `/data/containerd`，避免 image/snapshot 占用系统盘
 - Docker 默认 `json-file` 日志限制为 `50m × 3`；journald 上限为 1 GiB，并为系统盘保留 10 GiB 空闲
 - `/data/swapfile` 提供 8 GiB Swap，`vm.swappiness=10`
-- 聚合内存预算：`user.slice` 高水位 13 GiB / 硬上限 15 GiB，`system.slice` 高水位 11 GiB / 硬上限 14 GiB；两者 Swap 上限各 1 GiB
+- 聚合内存预算：`user.slice` 高水位 26 GiB / 硬上限 30 GiB，`system.slice` 高水位 22 GiB / 硬上限 28 GiB；两者 Swap 上限各 1 GiB
 - tmpfs 上限：`/tmp` 4 GiB，`/dev/shm` 2 GiB
 - NetBird 与 QEMU Guest Agent 使用 `OOMScoreAdjust=-750`；OpenSSH 保留自身更强的 OOM 保护
 - k3s 数据放 `/data/k3s`
@@ -118,6 +118,6 @@ Ingress 约定：
 
 ## 扩容
 
-当前先保持 16 cores / 32 GiB。
+当前规格为 16 cores / 64 GiB，2026-12-16 已从 32 GiB 扩容。
 
-如后续 k3s、Docker 服务或构建任务有内存压力，优先扩到 64 GiB；CPU 暂不优先扩。
+扩容后仍保留聚合内存与 tmpfs 预算，避免单个任务耗尽整机内存。CPU 暂不优先扩；如后续再次持续触顶，先确认是否是合法负载，再调整规格或预算。

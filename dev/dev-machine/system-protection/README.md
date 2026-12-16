@@ -10,12 +10,12 @@ disk or taking every remote recovery path down with them.
 - Persistent journal usage is capped at 1 GiB, keeps 10 GiB free, and retains at
   most 14 days.
 - An 8 GiB swap file lives on `/data`, with `vm.swappiness=10`.
-- Aggregate cgroup budgets cap `user.slice` at 13 GiB high / 15 GiB max and
-  `system.slice` at 11 GiB high / 14 GiB max, with `MemorySwapMax=1G` on each.
-  This leaves headroom for the kernel and keeps disposable builds and containers
-  from exhausting the whole VM. T3's runtime limits on
-  `app-t3code-agents.slice` remain more permissive, but the parent `user.slice`
-  limit is authoritative.
+- Aggregate cgroup budgets cap `user.slice` at 26 GiB high / 30 GiB max and
+  `system.slice` at 22 GiB high / 28 GiB max, with `MemorySwapMax=1G` on each.
+  The 58 GiB combined hard cap leaves headroom for the kernel and keeps
+  disposable builds and containers from exhausting the 64 GiB VM. T3's runtime
+  limits on `app-t3code-agents.slice` remain more permissive, but the parent
+  `user.slice` limit is authoritative.
 - `/tmp` is capped at 4 GiB and `/dev/shm` at 2 GiB, so tmpfs-backed test files
   cannot consume most of RAM again. systemd manages `/dev/shm` as an early
   built-in mount, so `dev-shm-size.service` remounts it with the cap at boot.

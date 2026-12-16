@@ -5,6 +5,7 @@
 ## 当前状态
 
 - VM：`gezi-dev` / VMID `240`
+- 规格：16 cores / 64 GiB
 - 默认用户：`debian`
 - 系统盘：`/dev/sda1` 挂载 `/`
 - 独占 NVMe：`/dev/nvme0n1` 挂载 `/data`
@@ -14,7 +15,7 @@
 - system containerd root：`/data/containerd`
 - Docker 默认日志：`json-file`，`max-size=50m`、`max-file=3`、压缩开启
 - 系统保护：`/data/swapfile` 8 GiB、`vm.swappiness=10`、journald 上限 1 GiB/保留系统盘 10 GiB 空闲
-- 聚合内存预算：`user.slice` 高水位 13 GiB / 硬上限 15 GiB，`system.slice` 高水位 11 GiB / 硬上限 14 GiB；两者 Swap 上限各 1 GiB
+- 聚合内存预算：`user.slice` 高水位 26 GiB / 硬上限 30 GiB，`system.slice` 高水位 22 GiB / 硬上限 28 GiB；两者 Swap 上限各 1 GiB
 - tmpfs 上限：`/tmp` 4 GiB，`/dev/shm` 2 GiB
 - 管理通道 OOM 保护：NetBird 与 QEMU Guest Agent 为 `-750`；OpenSSH 进程保留自身 `-1000`
 - k3s data-dir：`/data/k3s`
@@ -434,3 +435,10 @@
 - 新增聚合预算：`user.slice` 为 `MemoryHigh=13G` / `MemoryMax=15G` / `MemorySwapMax=1G`；`system.slice` 为 `MemoryHigh=11G` / `MemoryMax=14G` / `MemorySwapMax=1G`。T3 自身运行时的 agent slice 上限仍较宽松，但受父级 `user.slice` 硬上限约束。
 - 新增 tmpfs 上限：`/tmp` 通过 `tmp.mount` drop-in 限制为 4 GiB；`/dev/shm` 通过已启用的 `dev-shm-size.service` 在开机时 remount 为 2 GiB。
 - 现场验证：cgroup 内核值与 systemd 属性一致，tmpfs 大小分别为 4 GiB / 2 GiB 且权限保持 `1777`；重启后无新增 OOM，内存约 7 GiB、可用约 24 GiB。
+
+## 2026-12-16 内存扩容至 64 GiB
+
+- 通过 PVE `pve1` 将 VM 240 的 `memory` 从 `32768` 调整为 `65536`，保持 16 vCPU、`balloon=0`。执行 `qm shutdown 240` 正常关机后修改配置，再执行 `qm start 240`。
+- 宿主机可用内存从约 282 GiB 降至约 250 GiB；VM 240 的 QEMU 进程 RSS 约 64 GiB，guest `MemTotal` 约 62 GiB。
+- 同步调整聚合预算：`user.slice` 为 `MemoryHigh=26G` / `MemoryMax=30G`，`system.slice` 为 `MemoryHigh=22G` / `MemoryMax=28G`，两者 `MemorySwapMax=1G`。两者硬上限合计 58 GiB，为内核和系统开销保留约 6 GiB；`/tmp` 4 GiB、`/dev/shm` 2 GiB 保持不变。
+- 重启后验证：cgroup 内核值与 systemd 属性一致；QGA、NetBird、Docker、k3s、T3、Paseo 与 Nowledge Mem 均正常，`systemctl --failed` 为 0。开机后 5 分钟采样无 `high/max/oom/oom_kill` 事件，未出现内核 OOM；当前内存约 4.5 GiB、可用约 58 GiB。

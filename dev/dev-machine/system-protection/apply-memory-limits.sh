@@ -24,13 +24,13 @@ install -D -m 0644 \
 systemctl daemon-reload
 systemctl enable dev-shm-size.service
 systemctl restart dev-shm-size.service
-systemctl set-property --runtime user.slice MemoryHigh=13G MemoryMax=15G MemorySwapMax=1G
-systemctl set-property --runtime system.slice MemoryHigh=11G MemoryMax=14G MemorySwapMax=1G
+systemctl set-property --runtime user.slice MemoryHigh=26G MemoryMax=30G MemorySwapMax=1G
+systemctl set-property --runtime system.slice MemoryHigh=22G MemoryMax=28G MemorySwapMax=1G
 
 mount -o remount,mode=1777,strictatime,nosuid,nodev,size=4G,nr_inodes=1m /tmp
 
 echo "Applied memory limits:"
-echo "  user.slice:   MemoryHigh=13G MemoryMax=15G MemorySwapMax=1G"
-echo "  system.slice: MemoryHigh=11G MemoryMax=14G MemorySwapMax=1G"
+echo "  user.slice:   MemoryHigh=26G MemoryMax=30G MemorySwapMax=1G"
+echo "  system.slice: MemoryHigh=22G MemoryMax=28G MemorySwapMax=1G"
 echo "  /tmp:         tmpfs size=4G"
 echo "  /dev/shm:     tmpfs size=2G"
