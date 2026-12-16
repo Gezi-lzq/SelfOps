@@ -1,0 +1,14 @@
+[Unit]
+Description=Cap /dev/shm tmpfs size
+DefaultDependencies=no
+After=local-fs.target
+Before=basic.target
+ConditionPathIsMountPoint=/dev/shm
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mount -o remount,rw,nosuid,nodev,mode=1777,size=2G /dev/shm
+RemainAfterExit=yes
+
+[Install]
+WantedBy=basic.target

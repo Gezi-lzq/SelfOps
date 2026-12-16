@@ -1,6 +1,6 @@
 # 开发机当前状态
 
-日期：2026-09-28
+日期：2026-12-16
 
 ## 当前状态
 
@@ -14,6 +14,8 @@
 - system containerd root：`/data/containerd`
 - Docker 默认日志：`json-file`，`max-size=50m`、`max-file=3`、压缩开启
 - 系统保护：`/data/swapfile` 8 GiB、`vm.swappiness=10`、journald 上限 1 GiB/保留系统盘 10 GiB 空闲
+- 聚合内存预算：`user.slice` 高水位 13 GiB / 硬上限 15 GiB，`system.slice` 高水位 11 GiB / 硬上限 14 GiB；两者 Swap 上限各 1 GiB
+- tmpfs 上限：`/tmp` 4 GiB，`/dev/shm` 2 GiB
 - 管理通道 OOM 保护：NetBird 与 QEMU Guest Agent 为 `-750`；OpenSSH 进程保留自身 `-1000`
 - k3s data-dir：`/data/k3s`
 - k3s local-path：`/data/volumes/k3s`
@@ -103,6 +105,7 @@
 - 将 Docker data-root 迁到 `/data/docker`
 - 将 system containerd root 从 `/var/lib/containerd` 迁到 `/data/containerd`，释放系统盘约 16 GiB
 - 配置 Docker/journald 日志上限、8 GiB Swap 和管理通道 OOM 保护；配置位于 `dev/dev-machine/system-protection`
+- 配置聚合 cgroup 内存/交换预算与 tmpfs 上限；配置与幂等应用脚本位于 `dev/dev-machine/system-protection`
 - 将 `automq-workspace` 实际数据迁到 `/data/home/debian/automq-workspace`，
   保留 `/home/debian/automq-workspace` 兼容路径
 - 通过 `mise` 安装 base CLI 和 lab CLI
@@ -423,3 +426,11 @@
 - 当前环境权限保持 `full-access`。
 - Project API 未保存项目级模型覆盖，Project 继承 gezi-dev 环境默认模型。当前 gezi-dev 能力列表提供 GPT-6.2-Sol。
 - 项目动作脚本和物理 worktree 根目录尚未配置。
+
+## 2026-12-16 OOM 恢复与内存保护
+
+- VM 240 因 guest 内存压力失去响应：SSH 握手超时、QEMU Guest Agent 与串口登录无响应；上一轮启动累计触发 18 次 OOM，`Shmem` 峰值约 23–25 GiB，guest 持续读盘约 380 MB/s。
+- PVE 上 ACPI 关机 45 秒未成功，随后执行 `qm reset 240` 硬重启；数据盘保留，SSH、QGA、NetBird、Docker、k3s、T3 与 Paseo 恢复。
+- 新增聚合预算：`user.slice` 为 `MemoryHigh=13G` / `MemoryMax=15G` / `MemorySwapMax=1G`；`system.slice` 为 `MemoryHigh=11G` / `MemoryMax=14G` / `MemorySwapMax=1G`。T3 自身运行时的 agent slice 上限仍较宽松，但受父级 `user.slice` 硬上限约束。
+- 新增 tmpfs 上限：`/tmp` 通过 `tmp.mount` drop-in 限制为 4 GiB；`/dev/shm` 通过已启用的 `dev-shm-size.service` 在开机时 remount 为 2 GiB。
+- 现场验证：cgroup 内核值与 systemd 属性一致，tmpfs 大小分别为 4 GiB / 2 GiB 且权限保持 `1777`；重启后无新增 OOM，内存约 7 GiB、可用约 24 GiB。

@@ -68,6 +68,8 @@
 - system containerd 数据放 `/data/containerd`，避免 image/snapshot 占用系统盘
 - Docker 默认 `json-file` 日志限制为 `50m × 3`；journald 上限为 1 GiB，并为系统盘保留 10 GiB 空闲
 - `/data/swapfile` 提供 8 GiB Swap，`vm.swappiness=10`
+- 聚合内存预算：`user.slice` 高水位 13 GiB / 硬上限 15 GiB，`system.slice` 高水位 11 GiB / 硬上限 14 GiB；两者 Swap 上限各 1 GiB
+- tmpfs 上限：`/tmp` 4 GiB，`/dev/shm` 2 GiB
 - NetBird 与 QEMU Guest Agent 使用 `OOMScoreAdjust=-750`；OpenSSH 保留自身更强的 OOM 保护
 - k3s 数据放 `/data/k3s`
 - k3s PVC/local-path 数据放 `/data/volumes/k3s`
