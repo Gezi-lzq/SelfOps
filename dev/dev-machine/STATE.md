@@ -84,6 +84,9 @@
 - Nowledge Mem Docker deploy：`/home/debian/nowledge-mem/community/docker`
   - 容器：`nowledge-mem`，2026-12-23 升级至 `0.10.136`，本机和 Web API 主题索引均通过验证。
   - 定时备份直接调用容器内的 `/data/export`，校验 ZIP 后再上传，避免依赖 Compose 的 `.env` 读取权限。
+  - Web Wiki 的相关记忆优先使用 `top_memories`，缺少代表性记忆时才查询最近记录。未改动图谱。仅验证过 0.10.136。
+  - 复现时在原版服务运行期间进入部署目录，执行 `python3 ~/SelfOps/dev/dev-machine/nmem-wiki.py`。将生成文件通过 `compose.local.yaml` 的 `mem.volumes` 以 `./knowledge-wiki-view-YjzxSoxA.js:/usr/local/share/nowledge-mem/web-dist/assets/knowledge-wiki-view-YjzxSoxA.js:ro` 挂载。回退时仅移除这一挂载。
+  - 应用或回退时执行 `NOWLEDGE_COMPOSE_PROJECT_DIR=$PWD docker compose -p docker -f compose.yaml -f compose.updater.yaml -f compose.local.yaml up -d --no-deps --pull never --wait mem`。强制刷新后比对主题列表与索引的代表性记忆。升级后若资源文件名变化，旧挂载不会生效，需重新验证。
   - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
   - controller：`nmemctl 2.4.0`
   - 监听：`0.0.0.0:14242`，通过 NetBird/内网访问；不挂到公网 Caddy path
