@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+# 更新器会重写 Compose .env。沿用 backup-app 的容器内接口，避免读取部署凭证。
+container=$(docker inspect --type container --format '{{.Id}}' nowledge-mem)
+dest=/data/backups/nowledge-mem/nowledge-mem-latest.zip
+tmp=$(mktemp "$dest.XXXXXXXX")
+stage=
+cleanup() {
+    rm -f -- "$tmp"
+    if [[ -n $stage ]]; then
+        docker exec "$container" rm -f -- "$stage/export.zip"
+        docker exec "$container" rmdir -- "$stage"
+    fi
+}
+trap cleanup EXIT
+stage=$(docker exec "$container" mktemp -d /var/cache/nowledge-mem/selfops-XXXXXXXX)
+docker exec "$container" curl -fsS --max-time 3600 -H 'Content-Type: application/json' \
+    -d "{\"export_path\":\"$stage/export.zip\",\"compress\":true}" \
+    http://127.0.0.1:14242/data/export |
+    /usr/bin/jq -e 'select(.success == true and .counts.nodes.Thread > 0 and .counts.nodes.Memory > 0)
+        | {threads: .counts.nodes.Thread, memories: .counts.nodes.Memory, warnings: (.warnings | length)}'
+docker exec "$container" cat "$stage/export.zip" >"$tmp"
+unzip -tqq "$tmp"
+mv -T -- "$tmp" "$dest"

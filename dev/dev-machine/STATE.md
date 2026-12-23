@@ -82,7 +82,8 @@
 - rclone 版本：`1.75.1`，由 `mise` 管理
 - Google Cloud CLI 版本：`586.0.0`，由 apt 管理
 - Nowledge Mem Docker deploy：`/home/debian/nowledge-mem/community/docker`
-  - 容器：`nowledge-mem`，镜像 `docker.io/nowledgelabs/mem:0.10.89`
+  - 容器：`nowledge-mem`，2026-12-23 升级至 `0.10.136`，本机和 Web API 主题索引均通过验证。
+  - 定时备份直接调用容器内的 `/data/export`，校验 ZIP 后再上传，避免依赖 Compose 的 `.env` 读取权限。
   - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
   - controller：`nmemctl 2.4.0`
   - 监听：`0.0.0.0:14242`，通过 NetBird/内网访问；不挂到公网 Caddy path

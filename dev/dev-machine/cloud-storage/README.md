@@ -98,8 +98,11 @@ Codex transcript 可能包含对话、代码和工具输出；该任务不上传
 ### Nowledge Mem
 
 `cloud-storage-nowledge-mem-backup.timer` 在每天 UTC 的 `03:00`、`09:00`、`15:00` 和
-`21:00` 触发，以错开 Codex session 备份。任务通过 `nmemctl backup-app` 让运行中的 Nowledge Mem 生成跨版本可恢复的
-应用层 ZIP，不会停止服务；随后覆盖上传到：
+`21:00` 触发，以错开 Codex session 备份。脚本 `export-nowledge-mem` 通过 Docker 在运行中的
+`nowledge-mem` 容器内调用与 `nmemctl backup-app` 相同的 `POST /data/export` 接口。
+这样即使更新器将 Compose 的 `.env` 改为仅 root 可读，任务也能运行。容器停止时任务报错，不会拉起服务。
+
+导出成功、会话和记忆计数均大于零且 ZIP 校验通过后，才原子替换本地文件并覆盖上传到以下位置。
 
 ```text
 gdrive:gezi-dev/backups/nowledge-mem/nowledge-mem-latest.zip
