@@ -440,3 +440,7 @@
 - 宿主机可用内存从约 282 GiB 降至约 250 GiB；VM 240 的 QEMU 进程 RSS 约 64 GiB，guest `MemTotal` 约 62 GiB。
 - 同步调整聚合预算：`user.slice` 为 `MemoryHigh=26G` / `MemoryMax=30G`，`system.slice` 为 `MemoryHigh=22G` / `MemoryMax=28G`，两者 `MemorySwapMax=1G`。两者硬上限合计 58 GiB，为内核和系统开销保留约 6 GiB；`/tmp` 4 GiB、`/dev/shm` 2 GiB 保持不变。
 - 重启后验证：cgroup 内核值与 systemd 属性一致；QGA、NetBird、Docker、k3s、T3、Paseo 与 Nowledge Mem 均正常，`systemctl --failed` 为 0。开机后 5 分钟采样无 `high/max/oom/oom_kill` 事件，未出现内核 OOM；当前内存约 4.5 GiB、可用约 58 GiB。
+
+## 2026-12-23 T3 Code 会话同步
+
+已启用 [t3-nmem-sync.timer](./t3-nmem-sync/README.md)，每 10 分钟同步到本机个人 Default 空间。四个来源均已验证捕获回执和重复提交。Codex Stop Hook 检查为 trusted。部署时发现 3 个 Codex 会话的当前文件缺少已存历史，已单独标记冲突并保留原记录。

@@ -1,0 +1,12 @@
+[Unit]
+Description=Reconcile local T3 sessions with Nowledge Mem
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/SelfOps
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -B %h/SelfOps/dev/dev-machine/t3-nmem-sync/sync.py
+TimeoutStartSec=8min
+UMask=0077
+NoNewPrivileges=true
+SyslogLevelPrefix=true

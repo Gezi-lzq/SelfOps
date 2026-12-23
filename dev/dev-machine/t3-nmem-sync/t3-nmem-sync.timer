@@ -1,0 +1,10 @@
+[Unit]
+Description=Reconcile T3 sessions every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

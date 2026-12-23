@@ -122,3 +122,7 @@ Ingress 约定：
 当前规格为 16 cores / 64 GiB，2026-12-16 已从 32 GiB 扩容。
 
 扩容后仍保留聚合内存与 tmpfs 预算，避免单个任务耗尽整机内存。CPU 暂不优先扩；如后续再次持续触顶，先确认是否是合法负载，再调整规格或预算。
+
+## T3 Code 会话同步
+
+保留官方 Hook，每 10 分钟通过 nmem CLI 补偿同步 Codex、Claude Code、Pi 和 Antigravity 的新增和更新会话。按原生 ID 去重，失败重试，检测 Codex Stop Hook 信任状态，告警写入用户 journal。
