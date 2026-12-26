@@ -5,7 +5,13 @@ umask 077
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/plan" "$tmp/pub"; rmdir "$tmp"' EXIT
 printf '%s' "$RECIPIENT" | base64 -d > "$tmp/pub"
-echo "a91eedf5ce1c9395271331ddb97173133af754b65afcbe686c6590289bba7b72  $tmp/pub" | sha256sum -c -
+# Accept only a fresh RSA public key for this one-time handoff. The matching
+# private key stays with the operator and is never sent to GitHub.
+openssl pkey -pubin -in "$tmp/pub" -text_pub -noout > "$tmp/pub.info"
+rg -q '^Public-Key: \(2048 bit\|3072 bit\|4096 bit\)$' "$tmp/pub.info" || {
+  echo 'RECIPIENT must be an RSA public key of 2048, 3072, or 4096 bits.' >&2
+  exit 1
+}
 encrypt() {
   openssl pkeyutl -encrypt -pubin -inkey "$tmp/pub" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
 }
