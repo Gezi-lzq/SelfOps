@@ -1,5 +1,6 @@
 locals {
   services = {
+    ducter = "http://127.0.0.1:7777"
     mem    = "http://127.0.0.1:14242"
     magpie = "http://127.0.0.1:8781"
   }
