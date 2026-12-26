@@ -16,11 +16,6 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "this" {
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.this.id
   config = {
     ingress = concat(
-      [{
-        hostname = "mem.${var.domain}"
-        path     = "(?i)^/+(remote-api/+)?mcp(/|$)"
-        service  = "http_status:404"
-      }],
       [for name, target in local.services : {
         hostname = "${name}.${var.domain}"
         service  = target

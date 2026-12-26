@@ -1,6 +1,6 @@
 mock_provider "cloudflare" {}
 
-run "ui_only" {
+run "mem_mcp_and_magpie" {
   command = plan
   variables {
     account_id           = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -19,16 +19,12 @@ run "ui_only" {
   assert {
     condition = (
       [for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress : [r.hostname, r.service]] == [
-        ["mem.gezi.fyi", "http_status:404"],
         ["magpie.gezi.fyi", "http://127.0.0.1:8781"],
         ["mem.gezi.fyi", "http://127.0.0.1:14242"],
         [tostring(null), "http_status:404"]
       ] &&
-      alltrue([for path in ["/mcp", "/mcp/", "/remote-api/mcp/", "/remote-api/mcp/test"] :
-        can(regex(cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[0].path, path))
-      ]) &&
-      !can(regex(cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[0].path, "/app/"))
+      alltrue([for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress : r.path == null])
     )
-    error_message = "先拒绝 Mem MCP，再回源，其他域名返回 404。"
+    error_message = "Mem 与 Magpie 必须按域名回源，包含 Mem MCP，其他域名返回 404。"
   }
 }
