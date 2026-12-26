@@ -103,7 +103,7 @@
 - Nowledge Mem 客户端在本机优先走 localhost，其他设备和接入内网的 CLI、CI 优先走 NetBird，使用 Mem API key 鉴权。
 - 私有访问：NetBird 访问 `gezi-dev` 和 Traefik 暴露的服务
 - kubectl：后续通过 NetBird IP / DNS 访问 k3s API
-- Named Tunnel 首期仅接入 `mem.gezi.fyi/app/` 和 `magpie.gezi.fyi/`，公网不叠加 Cloudflare Access，鉴权只靠各应用自身凭据（Mem API key、Magpie Web key）。直接回源，不新增公网 MCP、REST 或模型网关入口。其他服务暂留原入口。
+- Named Tunnel 提供 Mem Web、REST、MCP 和 Magpie Web，不接入模型网关。公网 MCP 使用 `https://mem.gezi.fyi/mcp` 或 `https://mem.gezi.fyi/remote-api/mcp/`，通过 Streamable HTTP 连接，以 Mem API key 作为 Bearer Token。两个域名均由应用自身鉴权，不叠加 Cloudflare Access。
 - 主要公网出口：维护 `ngrok -> 127.0.0.1:8780 Caddy router`，由 Caddy 按 path
   反代到本机服务
 - 浏览器 Herdr 入口：通过同一个 Caddy router 暴露 `/`、`/history`、`/terminal/`、

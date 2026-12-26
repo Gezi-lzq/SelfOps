@@ -90,7 +90,8 @@
   - 应用或回退时执行 `NOWLEDGE_COMPOSE_PROJECT_DIR=$PWD docker compose -p docker -f compose.yaml -f compose.updater.yaml -f compose.local.yaml up -d --no-deps --pull never --wait mem`。强制刷新后比对主题列表与索引的代表性记忆。升级后若资源文件名变化，旧挂载不会生效，需重新验证。
   - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
   - controller：`nmemctl 2.4.0`
-  - Docker 发布 `0.0.0.0:14242` 和 `[::]:14242`。内置 Access Anywhere 已停止，自动启动关闭。独立 Named Tunnel 仍提供 Web 入口。
+  - Docker 发布 `0.0.0.0:14242` 和 `[::]:14242`。内置 Access Anywhere 已停止，自动启动关闭。独立 Named Tunnel 提供 Web、REST 和 MCP。
+  - 2026-12-26：GitHub Actions 51987241974 移除 Mem MCP 的 404 规则，51987354828 确认无剩余变更。更新器同期将 Mem 升至 `0.10.145`。公网 `/mcp` 和 `/remote-api/mcp/` 匿名初始化返回 401，使用 Mem API key 初始化和 `tools/list` 均返回 200，各列出 76 个工具。
   - auto-update sidecar：`nowledge-mem-updater`，当前 enabled/running/healthy
   - 容器内存上限：`mem_limit: 8g`
   - Kuzu buffer pool：`NOWLEDGE_KUZU_BUFFER_POOL_SIZE=2GB`
