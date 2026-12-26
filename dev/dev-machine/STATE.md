@@ -33,7 +33,7 @@
 - CLIProxyAPI 管理密钥文件：`/home/debian/cliproxyapi/.management-secret`，权限 `600`，不提交仓库
 - CLIProxyAPI 监听：`0.0.0.0:8317`
 - CLIProxyAPI systemd user service：`cliproxyapi.service`，当前运行中，尚未 enable
-- magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.1330`，2026-10-23 更新）；systemd user service `magpie.service` 已启用并运行；API 监听 `*:3425`，Web 管理页监听 `127.0.0.1:3430`；公网 `/magpie-ui/` 使用独立 Basic Auth，`/magpie/*` 使用独立 Magpie Gateway Key；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
+- magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.7773`，2026-12-26 核实）；systemd user service `magpie.service` 已启用并运行；API 监听 `*:3425`，Web 管理页监听 `127.0.0.1:3430`；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
 - Obelisk CLI 版本：`0.2.5`
 - Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
@@ -47,14 +47,7 @@
   - `herdr-web-ngrok.service`：通过 ngrok 暴露 Caddy router
 - `ducter.service`：Ducter 个人 AI 任务服务，监听 `127.0.0.1:7777`，数据目录 `~/.ducter`；经 Caddy `/ducter/` 路由和现有 ngrok 入口访问
   - `herdr-web-cloudflared.service`：可选 Cloudflare quick tunnel，绕开 ngrok pooling
-  - `magpie`：本地模型网关（OpenAI 兼容）监听 `*:3425`，通过 Caddy 公网 path `/magpie` strip 前缀直代接入（替代原 kiro-gateway，后者因 AWS SSO token 过期已停用）
-  - Nowledge Mem 公网暴露：nmem backend 本机 `0.0.0.0:14242`，既是 REST API（含 MCP 端点 `/remote-api/mcp/`）也是 SPA Web UI（资源用绝对路径，UI 不能走 Caddy 子路径反代）
-    - API / MCP：走 herdr 现有 ngrok 域名的稳定直代，无 302（API 客户端自拼 URL，不受 SPA 绝对路径问题影响）
-      - `/mcp/*`：Caddy rewrite `/mcp/` → `/remote-api/mcp/` → 直代 `127.0.0.1:14242`，作为 MCP server 稳定后端入口
-      - `/nmem-api/*`：Caddy strip `/nmem-api` → 直代 `127.0.0.1:14242`，通用 REST
-      - 仅靠 Caddy route，不依赖 cloudflared tunnel；nmem 不对 Host 头敏感
-    - nmem Web UI 的专用 Cloudflare quick tunnel 与 redirect 服务已下线并清理。
-    - 与 herdr 的 ngrok tunnel 继续共用 Caddy；访问控制仅靠 nmem 自带 API key（已接受公网风险）
+  - 2026-12-26：从 8780 移除 Magpie 和 Nowledge Mem 路由及首页入口。ngrok 旧路径返回 404，保留 Herdr 和 Ducter。Magpie 模型网关仍监听 `*:3425`，未接入 Named Tunnel。
   - 本机环境文件：`/home/debian/.config/selfops/herdr-web.env`，不提交仓库
   - 当前 ngrok URL：`https://dichroiscopic-joella-declinate.ngrok-free.dev`
 - `ttyd` 版本：`1.7.7-40e79c7`，由 `mise` 管理
@@ -284,8 +277,7 @@
     `HERDR_WEB_NGROK_POOLING=true`
   - 公网 URL 当前 path 设计：
     - `/`：gezi-dev 服务 homepage
-    - 顶层入口只放 `/herdr`：Herdr status dashboard
-    - `/magpie`：Magpie 本地模型网关（OpenAI 兼容），本地后端 `127.0.0.1:3425`
+    - 顶层入口为 `/herdr` 和 `/ducter/`
     - Herdr 内部/兼容路径：
       - `/herdr/api.json`：状态 JSON
       - `/herdr/history`：只读可滚动 pane history，适合手机查看当前执行输出

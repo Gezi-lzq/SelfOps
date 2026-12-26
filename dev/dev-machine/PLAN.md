@@ -105,7 +105,7 @@
 - kubectl：后续通过 NetBird IP / DNS 访问 k3s API
 - Named Tunnel 提供 Mem Web、REST、MCP 和 Magpie Web，不接入模型网关。公网 MCP 使用 `https://mem.gezi.fyi/mcp` 或 `https://mem.gezi.fyi/remote-api/mcp/`，通过 Streamable HTTP 连接，以 Mem API key 作为 Bearer Token。两个域名均由应用自身鉴权，不叠加 Cloudflare Access。
 - 主要公网出口：维护 `ngrok -> 127.0.0.1:8780 Caddy router`，由 Caddy 按 path
-  反代到本机服务
+  反代 Herdr 和 Ducter。ngrok 和共用 8780 的 quick tunnel 不接入 Magpie 或 Nowledge Mem。
 - 浏览器 Herdr 入口：通过同一个 Caddy router 暴露 `/`、`/history`、`/terminal/`、
   `/terminal-mobile/`；ttyd 必须启用 basic auth，ngrok token 和 ttyd 密码不写入仓库
 - 临时公网备用：cloudflared quick tunnel 指向同一个 `127.0.0.1:8780` Caddy router

@@ -1,6 +1,6 @@
 # Dev-Machine Public Router
 
-本目录维护开发机的浏览器入口。ngrok 和 Cloudflare quick tunnel 使用 Caddy path router。首期 [Named Tunnel](../terraform/cloudflare/README.md) 直接回源 Mem 和 Magpie 的 Web 端口。
+本目录维护开发机的浏览器入口。ngrok 和 Cloudflare quick tunnel 使用 Caddy path router。[Named Tunnel](../terraform/cloudflare/README.md) 将 Mem 请求转到本机 14242，将 Magpie Web 请求转到独立的 Caddy 端口 8781。
 
 当前最重要的用途是 Herdr 浏览器访问：在手机上查看 Herdr session、agent 状态、pane history，并在需要时进入对应 Herdr terminal。
 
@@ -30,11 +30,6 @@ browser
 ```text
 /               gezi-dev service homepage
 /herdr          Herdr Status Dashboard
-/magpie-ui/     Magpie 浏览器管理页（HTTP Basic Auth）
-/_magpie/plugin/*  Magpie 插件页面与插件本地服务内部子路径（供 /magpie-ui/ 使用，capability token 校验）
-/magpie/*       Magpie 模型 API（Native Gateway Key）
-/mcp/           Nowledge Mem MCP 端点（稳定直代，无 302，MCP server 后端）
-/nmem-api/*     Nowledge Mem REST API（稳定直代，无 302）
 /ducter/        Ducter personal AI（本机 Codex，设备配对）
 ```
 
@@ -93,13 +88,7 @@ dev/dev-machine/herdr-status/
 当前认证模型：
 
 - `ttyd` 使用 HTTP basic auth，凭证来自 `HERDR_WEB_TTYD_CREDENTIAL`。
-- Magpie 管理页 `/magpie-ui/` 使用独立 HTTP basic auth；Caddy 只在回环上游注入 `MAGPIE_WEB_KEY`。
-- Magpie 插件页面 `/_magpie/plugin/*` 仅反代该前缀到 `127.0.0.1:3430`，不加 HTTP basic auth，也不注入 `MAGPIE_WEB_KEY` Cookie。插件页运行在 `sandbox="allow-scripts"` 透明源 iframe 中，其 ES module 脚本、CORS 预检和插件 Bearer token API 与 basic auth 冲突；该路径由 Magpie 每次启动在内存中生成的 128-bit capability token 门控（仅能从受 basic auth 保护的 `/api/plugin-pages` 获取），不暴露 `/_magpie/passkey/*`、`/api/*` 等其它管理路径。
-- Magpie API `/magpie/*` 要求 `Authorization: Bearer <gateway-key>`、`X-Api-Key` 或 `X-Goog-Api-Key`；凭证是 Magpie 原生 Gateway Key。
 - `herdr-status` 和 `/herdr/history` 是只读页面，目前不额外加 basic auth。
-- `nmem` 读写全量个人记忆，公网仅靠 nmem 自带 API key 保护，已接受此风险：
-  - API/MCP（`/nmem-api/*`、`/mcp/`）走 herdr 现有 ngrok 域名的稳定直代，直连 nmem 14242。
-  - nmem Web UI 独立入口已下线。
 - ngrok token、ttyd 密码、Cloudflare tunnel 状态都只保存在本地配置或 provider 侧，不写入仓库。
 
 本地敏感文件：
@@ -107,7 +96,6 @@ dev/dev-machine/herdr-status/
 ```text
 ~/.config/selfops/herdr-web.env
 ~/.config/selfops/herdr-status.env
-~/.config/selfops/magpie.env
 ~/.config/ngrok/ngrok.yml
 ```
 
@@ -356,28 +344,9 @@ handle /tool-name/* {
 
 把新 route 放在最终 fallback 之前。路径前缀要明确，避免把未知路径透传到错误服务。
 
-## Nowledge Mem (nmem)
-
-nmem backend 本机监听 `127.0.0.1:14242`，既是 REST API（`/health`、`/v0`、`/api`、MCP 端点 `/remote-api/mcp/`），也是单页 Web UI（`/app`，HTML 内资源用绝对路径 `/app/assets/...`）。
-
-两类用途走两套入口，因为它们对 URL 的约束不同：
-
-**API / MCP：稳定直代（走 herdr 现有 ngrok 域名，无 302）**
-
-API 客户端（含未来的 MCP server）自己拼 URL（base + `/health`、`/v0`、MCP path），不像浏览器那样从返回 HTML 里解析绝对路径再二次请求，所以经 Caddy strip 前缀的子路径反代天然成立。因此 API/MCP 直接挂在 herdr 现有 ngrok 固定域名上，**直连、无跨域 302**——这正是 MCP 需要的（跨域 302 可能丢 Authorization 头）。
-
-```text
-MCP:  https://<ngrok域名>/mcp/        -> Caddy :8780 rewrite /mcp/ -> /remote-api/mcp/ -> nmem 14242
-REST: https://<ngrok域名>/nmem-api/*  -> Caddy :8780 strip /nmem-api -> nmem 14242
-```
-
-`/mcp/` 是 MCP server 的稳定后端入口。鉴权由 nmem 自带 API key 负责（不带 key 返回 401），nmem 不对 Host 头敏感，经 ngrok/Caddy 改写 Host 无影响。
-
-**Web UI 入口已下线**
-
-`nmem-cloudflared.service` 与 `nmem-redirect.service` 已停用并移除。`/mcp/` 和 `/nmem-api/*` 保留为稳定的 Caddy 直代入口。
-
 ## 验证清单
+
+确认 8780 和 ngrok 对 `/magpie-ui/`、`/api/plugin-pages`、`/_magpie/plugin/test/`、`/magpie/v1/models`、`/mcp/` 和 `/nmem-api/health` 均返回 404。保留 Herdr 的 `/api.json`。
 
 本地路由：
 

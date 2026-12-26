@@ -3,7 +3,7 @@
 }
 
 # Dedicated reverse-proxy boundary for the Magpie browser UI.
-# The public TLS and identity boundary is Cloudflare Tunnel + Access.
+# Cloudflare Tunnel terminates public TLS.
 # Magpie keeps its own Web key and plugin capability-token checks.
 :8781 {
 	bind 127.0.0.1
@@ -66,57 +66,6 @@
 		reverse_proxy 127.0.0.1:8765
 	}
 
-	# Magpie browser UI. Basic auth is the public boundary; the internal
-	# MAGPIE_WEB_KEY is injected only into the loopback request to magpie web.
-	handle /magpie-ui {
-		redir /magpie-ui/ 308
-	}
-
-	handle_path /magpie-ui/* {
-		basic_auth {
-			{$MAGPIE_WEB_BASIC_AUTH_USER} {$MAGPIE_WEB_BASIC_AUTH_HASH}
-		}
-		reverse_proxy 127.0.0.1:3430 {
-			header_up Cookie "magpie_web_3430={$MAGPIE_WEB_KEY}"
-		}
-	}
-
-	# Magpie's UI uses absolute /api/* paths. Keep the same browser basic auth
-	# and inject the internal web cookie only on the upstream side.
-	handle /api/* {
-		basic_auth {
-			{$MAGPIE_WEB_BASIC_AUTH_USER} {$MAGPIE_WEB_BASIC_AUTH_HASH}
-		}
-		reverse_proxy 127.0.0.1:3430 {
-			header_up Cookie "magpie_web_3430={$MAGPIE_WEB_KEY}"
-		}
-	}
-
-	# Magpie plugin pages and their local services use root-absolute
-	# /_magpie/plugin/<token>/* paths. Magpie gates them with an in-memory
-	# per-run 128-bit capability token (discovered via basic-auth-protected
-	# /api/plugin-pages) and renders them in sandbox="allow-scripts"
-	# opaque-origin iframes whose module scripts, CORS preflights, and
-	# plugin Bearer tokens cannot use HTTP Basic Auth. Do not inject the
-	# Magpie web admin cookie on this route.
-	handle /_magpie/plugin/* {
-		reverse_proxy 127.0.0.1:3430
-	}
-
-	# Public Magpie APIs require the native Gateway Key. Caddy must enforce it
-	# because the upstream request reaches magpie over trusted loopback.
-	@magpie_api path /magpie /magpie/*
-	handle @magpie_api {
-		route {
-			@magpie_api_authorized expression `header({'Authorization': ['Bearer {$MAGPIE_PUBLIC_API_KEY}']}) || header({'X-Api-Key': ['{$MAGPIE_PUBLIC_API_KEY}']}) || header({'X-Goog-Api-Key': ['{$MAGPIE_PUBLIC_API_KEY}']})`
-			handle @magpie_api_authorized {
-				uri strip_prefix /magpie
-				reverse_proxy 127.0.0.1:3425
-			}
-			respond "Unauthorized" 401
-		}
-	}
-
 	handle /herdr {
 		rewrite * /
 		reverse_proxy 127.0.0.1:8765
@@ -125,26 +74,6 @@
 	handle /herdr/* {
 		uri strip_prefix /herdr
 		reverse_proxy 127.0.0.1:8765
-	}
-
-	# Nowledge Mem MCP endpoint: the stable public entry for the nmem MCP server.
-	# nmem's native MCP path is /remote-api/mcp/; this rewrites the clean /mcp/*
-	# prefix onto it and reverse-proxies to nmem (14242) directly on this ngrok
-	# domain. No 302, no cross-origin redirect, so the MCP client keeps its
-	# Authorization header. Auth is nmem's own API key (401 without it).
-	handle /mcp/* {
-		uri replace /mcp/ /remote-api/mcp/ 1
-		reverse_proxy 127.0.0.1:14242
-	}
-
-	# Nowledge Mem REST API: stable public entry on this ngrok domain, direct
-	# reverse proxy to nmem (14242) with the prefix stripped. Unlike the SPA web
-	# UI, API clients build their own URLs (base + /v0, /health), so a
-	# prefix-stripped subpath proxy works and no cross-origin 302 is involved.
-	# nmem ignores the Host header. Auth is nmem's own API key (401 without it).
-	handle /nmem-api/* {
-		uri strip_prefix /nmem-api
-		reverse_proxy 127.0.0.1:14242
 	}
 
 	@root path /

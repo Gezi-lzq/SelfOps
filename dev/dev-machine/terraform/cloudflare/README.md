@@ -1,6 +1,6 @@
 # gezi-dev 的 Cloudflare Named Tunnel
 
-发布 Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。现有 ngrok 和旧 Caddy 路由继续承载旧客户端及其他服务。
+发布 Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。ngrok 仅保留 Herdr 和 Ducter，不接入 Magpie 或 Mem。
 
 | 公网入口 | 本机回源 | 应用认证 |
 | --- | --- | --- |
