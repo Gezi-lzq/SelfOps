@@ -48,6 +48,7 @@
 - `ducter.service`：Ducter `0.1.297`（2026-12-26 升级），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
   - 2026-12-26：GitHub Actions 51989290527 新增代理 DNS 和回源，51989371374 和 51992453741 确认零变更。新域名为唯一 reach 地址。直连公网配对并收到 WebSocket 消息，匿名 `/ws` 返回 401。旧 ngrok 路径返回 404。
   - 新域名上线后部分出口出现 `ERR_CONNECTION_CLOSED`。升级后仍有失败。18:53 UTC 观察到 Google DNS 的 NXDOMAIN 缓存到期，6 个出口复测通过，用户确认恢复。未确认用户所用解析器。普通 Chrome 已完成配对并收到 WebSocket 消息，测试设备已撤销。
+  - 检查脚本：`dev/dev-machine/ducter/check.sh`，校验服务/监听范围/文件权限/唯一配对地址/本地与公网健康检查及匿名拒绝，运行全绿。
   - `herdr-web-cloudflared.service`：可选 Cloudflare quick tunnel，绕开 ngrok pooling
   - 2026-12-26：从 8780 移除 Magpie 和 Nowledge Mem 路由及首页入口。ngrok 旧路径返回 404，Ducter 随后独立迁出，保留 Herdr。Magpie 模型网关仍监听 `*:3425`，未接入 Named Tunnel。
   - 本机环境文件：`/home/debian/.config/selfops/herdr-web.env`，不提交仓库
@@ -175,10 +176,10 @@
   - plugin Stop hook：`nowledge-mem@nowledge-community:hooks/hooks.json:stop:0:0` 已 disabled；保留 fallback Stop hook，避免 `PLUGIN_ROOT` 缺失导致重复保存或 hook 127
   - 2026-12-26 验证：CLI `0.10.139` / server `0.10.143`，本机状态检查、记忆搜索和写入通过。NetBird 当时没有在线对端，未验证跨设备访问。
   - 2026-08-13：Codex `custom` provider 的 Responses 请求曾返回 `426 WebSocket upgrade required`，导致宿主泛化提示模型不支持 tool calling；已将 `~/.codex/config.toml` 中该 provider 的 `supports_websockets` 设为 `true`，新 Codex 进程已成功调用 Nowledge Mem MCP `memory_search`
-- 安装并认证 `lark-cli`，版本 `1.0.96`
+- 安装并认证 `lark-cli`，版本 `1.0.100`
   - 管理方式：`mise` npm backend（`npm:@larksuite/cli`）
   - bot 身份：ready
-  - user 身份：ready
+  - user 身份：ready；token 到期会自动续期，`refreshExpiresAt` 到 2027-01-01，若该窗口内无 user API 调用则需重跑 `lark-cli auth`
 - 安装并认证 `lody`，版本 `0.108.1`（2026-10-29 更新）
   - Node.js 更新至 `26.13.0`，满足 Lody 的最低版本要求
   - 支持 Lody remote previews（机器协议能力 `previewControl`）
