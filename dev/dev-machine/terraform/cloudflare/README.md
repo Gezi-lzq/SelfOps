@@ -13,13 +13,19 @@
 
 采用「去掉 Access」而非「给插件路径加 bypass」的原因：Magpie 插件页跑在 opaque-origin 沙箱 iframe 里，其 CORS 预检不带 cookie，会被 Cloudflare Access 拦成 403。Access 全站保护与插件页的 `Origin: null` 请求不兼容，去掉后由 Magpie 原生处理。
 
+## Terraform 管理范围
+
+`main.tf` 管理 5 个资源。一个远程管理的 `gezi-dev` Tunnel、一份 ingress 配置、三条指向同一 `<tunnel-id>.cfargotunnel.com` 的代理 CNAME。按域名转发所有路径，最后一条规则对未匹配的域名返回 404。状态保存在 R2，服务进程和配对地址由开发机管理。
+
+按 [Cloudflare Tunnel 的 DNS 文档](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/dns/) 保留 `proxied = true`。[Ducter 安装文档](https://github.com/wey-gu/ducter/blob/v0.1.297/docs/install.md#L296-L327) 的 DNS only 要求适用于 A 记录直指服务器、由 Caddy 终止 TLS 的方案。本机复用现有 Tunnel，由 Cloudflare 终止 TLS 并[转发 WebSocket](https://developers.cloudflare.com/network/websockets/)。保持 7777 只监听回环地址，无需运行 `ducter domain` 或另建 Tunnel。
+
 ## GitHub Actions
 
 在 Actions → Cloudflare Terraform → Run workflow 选择 `machine/gezi-dev` 分支。工作流需要同时存在于默认分支和机器分支。仅手动触发，使用 GitHub 托管的 Ubuntu runner，仅手动选择 apply 时创建或变更资源，不上传 plan 或 state。
 
 1. 先选 `check`。需要仓库 Secrets `CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。运行格式检查、验证和模拟测试，查询活动区域、DNS、Tunnel，列举私有桶的状态前缀。通过仅代表这些读操作成功，未验证写权限。
 2. 选择 `plan` 重跑检查并生成计划。脚本从区域查询账户和区域 ID，设置 R2 endpoint。Terraform 使用私有桶 selfops-tfstate，初始化可能创建状态，计划期间会写入并释放锁。限制桶和工作流日志的访问权限。
-3. 本次 apply 只允许新增 Ducter 的代理 CNAME 并原地更新 Tunnel 配置。脚本检查变更前后的域名、路径和回源地址。其他变更需重新审查并调整守卫。部署后 plan 应无变化。
+3. plan 显示 `No changes` 时结束，不重复 apply。`bootstrap.sh` 是一次性迁移守卫，只允许新增 Ducter 的代理 CNAME 并原地更新 Tunnel 配置。脚本检查变更前后的域名、路径和回源地址。其他变更需重新审查并调整守卫。部署后 plan 应无变化。
 
 本地验证使用 Terraform 1.13.3，在本目录依次运行 `terraform fmt -check`、`terraform init -backend=false -lockfile=readonly`、`terraform validate`、`terraform test` 和 `bash -n preflight.sh`。模拟测试不连接 Cloudflare。
 
@@ -31,6 +37,12 @@
 2. 运行 `ducter reach primary https://ducter.gezi.fyi`。
 3. 运行 `ducter reach list`，核对配对链接地址。已迁移的实例不保留 ngrok 地址。
 4. 在受信任终端运行 `ducter pair`，用新浏览器配对。确认 WebSocket 收到消息，未配对访问 `/ws` 返回 401。不要保存或转发配对链接。
+
+## 新域名连接失败时
+
+1. 用 `ducter reach list` 核对域名和实例身份。探测结果只代表本机当前出口。
+2. 对比本机 `http://127.0.0.1:7777/app` 和公网 `https://ducter.gezi.fyi/app`。如果公网在 TLS 握手时断开，分别检查 DNS、直连和代理出口。
+3. 若解析器仍缓存 NXDOMAIN，查看 SOA 剩余 TTL 并在过期后复测。Terraform plan 只能确认资源配置，不能验证客户端连接。
 
 ## 验收和回退
 

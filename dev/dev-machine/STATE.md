@@ -45,8 +45,8 @@
   - `herdr-status.service`：只读手机状态页，默认监听 `127.0.0.1:8765`
   - `herdr-web-proxy.service`：本地 Caddy path router，监听 `127.0.0.1:8780`，作为主要公网反向代理出口
   - `herdr-web-ngrok.service`：通过 ngrok 暴露 Caddy router
-- `ducter.service`：Ducter 个人 AI 任务服务，监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
-  - 2026-12-26：GitHub Actions 51989290527 新增代理 DNS 和回源，51989371374 确认零变更。新域名为唯一 reach 地址。直连公网配对并收到 WebSocket 消息，匿名 `/ws` 返回 401。旧 ngrok 路径返回 404。
+- `ducter.service`：Ducter `0.1.297`（2026-12-26 升级），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
+  - 2026-12-26：GitHub Actions 51989290527 新增代理 DNS 和回源，51989371374 和 51992453741 确认零变更。新域名为唯一 reach 地址。直连公网配对并收到 WebSocket 消息，匿名 `/ws` 返回 401。旧 ngrok 路径返回 404。
   - `herdr-web-cloudflared.service`：可选 Cloudflare quick tunnel，绕开 ngrok pooling
   - 2026-12-26：从 8780 移除 Magpie 和 Nowledge Mem 路由及首页入口。ngrok 旧路径返回 404，Ducter 随后独立迁出，保留 Herdr。Magpie 模型网关仍监听 `*:3425`，未接入 Named Tunnel。
   - 本机环境文件：`/home/debian/.config/selfops/herdr-web.env`，不提交仓库
