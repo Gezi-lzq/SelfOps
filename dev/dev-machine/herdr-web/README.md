@@ -31,6 +31,7 @@ browser
 /               gezi-dev service homepage
 /herdr          Herdr Status Dashboard
 /magpie-ui/     Magpie 浏览器管理页（HTTP Basic Auth）
+/_magpie/plugin/*  Magpie 插件页面与插件本地服务内部子路径（供 /magpie-ui/ 使用，capability token 校验）
 /magpie/*       Magpie 模型 API（Native Gateway Key）
 /mcp/           Nowledge Mem MCP 端点（稳定直代，无 302，MCP server 后端）
 /nmem-api/*     Nowledge Mem REST API（稳定直代，无 302）
@@ -94,6 +95,7 @@ dev/dev-machine/herdr-status/
 
 - `ttyd` 使用 HTTP basic auth，凭证来自 `HERDR_WEB_TTYD_CREDENTIAL`。
 - Magpie 管理页 `/magpie-ui/` 使用独立 HTTP basic auth；Caddy 只在回环上游注入 `MAGPIE_WEB_KEY`。
+- Magpie 插件页面 `/_magpie/plugin/*` 仅反代该前缀到 `127.0.0.1:3430`，不加 HTTP basic auth，也不注入 `MAGPIE_WEB_KEY` Cookie。插件页运行在 `sandbox="allow-scripts"` 透明源 iframe 中，其 ES module 脚本、CORS 预检和插件 Bearer token API 与 basic auth 冲突；该路径由 Magpie 每次启动在内存中生成的 128-bit capability token 门控（仅能从受 basic auth 保护的 `/api/plugin-pages` 获取），不暴露 `/_magpie/passkey/*`、`/api/*` 等其它管理路径。
 - Magpie API `/magpie/*` 要求 `Authorization: Bearer <gateway-key>`、`X-Api-Key` 或 `X-Goog-Api-Key`；凭证是 Magpie 原生 Gateway Key。
 - `herdr-status` 和 `/herdr/history` 是只读页面，目前不额外加 basic auth。
 - `nmem` 读写全量个人记忆，公网仅靠 nmem 自带 API key 保护，已接受此风险：

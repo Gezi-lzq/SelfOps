@@ -1,7 +1,7 @@
 locals {
   services = {
     mem    = "http://127.0.0.1:14242"
-    magpie = "http://127.0.0.1:3430"
+    magpie = "http://127.0.0.1:8781"
   }
 }
 

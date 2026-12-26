@@ -25,7 +25,7 @@ run "ui_only" {
     condition = (
       [for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress : [r.hostname, r.service]] == [
         ["mem.gezi.fyi", "http_status:404"],
-        ["magpie.gezi.fyi", "http://127.0.0.1:3430"],
+        ["magpie.gezi.fyi", "http://127.0.0.1:8781"],
         ["mem.gezi.fyi", "http://127.0.0.1:14242"],
         [tostring(null), "http_status:404"]
       ] &&

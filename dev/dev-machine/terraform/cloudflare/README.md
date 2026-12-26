@@ -1,11 +1,11 @@
 # gezi-dev 的 Cloudflare Named Tunnel
 
-首期只发布两个浏览器入口。Named Tunnel 直接回源，不经过 Caddy。现有 ngrok 和 Caddy 继续承载旧客户端及其他服务。
+首期只发布两个浏览器入口。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。现有 ngrok 和旧 Caddy 路由继续承载旧客户端及其他服务。
 
 | 浏览器入口 | 本机回源 | 应用认证 |
 | --- | --- | --- |
 | https://mem.gezi.fyi/app/ | 127.0.0.1:14242 | Mem API key |
-| https://magpie.gezi.fyi/ | 127.0.0.1:3430 | Magpie Web 登录和 Cookie |
+| https://magpie.gezi.fyi/ | 127.0.0.1:8781 -> 127.0.0.1:3430 | Cloudflare Access + Magpie Web key |
 
 两个域名各自使用 Cloudflare Access，仅允许指定 Google 邮箱。cloudflared 验证 gezi-lab 团队和对应应用的 JWT audience。Mem 的 /mcp 和 /remote-api/mcp 路径及其子路径返回 404。浏览器依赖的同源 REST 接口仍在 Access 保护范围内。不要为插件或程序设置全站 bypass。模型网关 3425 不接入新 Tunnel。
 

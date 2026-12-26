@@ -2,6 +2,14 @@
 	auto_https off
 }
 
+# Dedicated reverse-proxy boundary for the Magpie browser UI.
+# The public TLS and identity boundary is Cloudflare Tunnel + Access.
+# Magpie keeps its own Web key and plugin capability-token checks.
+:8781 {
+	bind 127.0.0.1
+	reverse_proxy 127.0.0.1:3430
+}
+
 :8780 {
 	bind 127.0.0.1
 
@@ -82,6 +90,17 @@
 		reverse_proxy 127.0.0.1:3430 {
 			header_up Cookie "magpie_web_3430={$MAGPIE_WEB_KEY}"
 		}
+	}
+
+	# Magpie plugin pages and their local services use root-absolute
+	# /_magpie/plugin/<token>/* paths. Magpie gates them with an in-memory
+	# per-run 128-bit capability token (discovered via basic-auth-protected
+	# /api/plugin-pages) and renders them in sandbox="allow-scripts"
+	# opaque-origin iframes whose module scripts, CORS preflights, and
+	# plugin Bearer tokens cannot use HTTP Basic Auth. Do not inject the
+	# Magpie web admin cookie on this route.
+	handle /_magpie/plugin/* {
+		reverse_proxy 127.0.0.1:3430
 	}
 
 	# Public Magpie APIs require the native Gateway Key. Caddy must enforce it

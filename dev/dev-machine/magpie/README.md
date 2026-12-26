@@ -4,13 +4,13 @@
 `magpie.service` 运行 headless Web 管理页和本地网关。
 
 - API：`127.0.0.1:3425`
-- Web：`127.0.0.1:3430`
+- Web：`127.0.0.1:3430`（仅供本机专用 Caddy 反代，公网入口不直接触达 Magpie）
 - unit 模板：`systemd/magpie.service`
 - 当前用户配置：`/home/debian/.config/systemd/user/magpie.service`
 - secret：`/home/debian/.config/selfops/magpie.env`，权限 `600`，不提交仓库
 - 管理页登录凭证：`/home/debian/.config/selfops/magpie-web-login`，权限 `600`，不加载进服务环境
-- 公网管理页：`/magpie-ui/`，独立 HTTP Basic Auth
-- 公网 API：`/magpie/*`，独立 Magpie Gateway Key
+- 公网管理页：`https://magpie.gezi.fyi/`，Cloudflare Access + Magpie Web key
+- 公网 API：不由本次 UI Tunnel 暴露，仍使用本机网关端口和独立 Magpie Gateway Key
 - 验证：`systemctl --user is-active magpie.service`、`curl -fsS http://127.0.0.1:3425/v1/models`
 
 应用模板：
@@ -23,9 +23,8 @@ systemctl --user daemon-reload
 systemctl --user enable --now magpie.service
 ```
 
-`MAGPIE_WEB_KEY` 是 Web 后端内部 key，不交给浏览器；Caddy 通过回环代理注入。
-`MAGPIE_WEB_BASIC_AUTH_*` 保护管理页，明文登录密码只保存在
-`~/.config/selfops/magpie-web-login`；`MAGPIE_PUBLIC_API_KEY` 使用
+公网管理页由 Cloudflare Tunnel 回源到本机专用 Caddy `127.0.0.1:8781`，再转发到 Magpie `127.0.0.1:3430`。Caddy 不注入管理 Cookie，也不绕过插件路径。Magpie 通过固定 `MAGPIE_WEB_KEY` 生成长期 Web 会话，首次登录使用 Magpie 输出的 `/?k=<MAGPIE_WEB_KEY>` 链接，凭证只保存在本机 `~/.config/selfops/magpie.env`，不入 Git。`MAGPIE_WEB_URL=https://magpie.gezi.fyi` 用于让 Magpie 生成正确的公网链接。
+`MAGPIE_PUBLIC_API_KEY` 使用
 `magpie gateway-key add <name>` 生成，保护对外模型端点。三者不要复用。
 
 ## 本地 Kiro 插件
