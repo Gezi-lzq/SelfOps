@@ -33,11 +33,12 @@
 - CLIProxyAPI 管理密钥文件：`/home/debian/cliproxyapi/.management-secret`，权限 `600`，不提交仓库
 - CLIProxyAPI 监听：`0.0.0.0:8317`
 - CLIProxyAPI systemd user service：`cliproxyapi.service`，当前运行中，尚未 enable
-- magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.1330`，2026-10-23 更新）；systemd user service `magpie.service` 已启用并运行；API 监听 `127.0.0.1:3425`，Web 管理页监听 `127.0.0.1:3430`；公网 `/magpie-ui/` 使用独立 Basic Auth，`/magpie/*` 使用独立 Magpie Gateway Key；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
+- magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.1330`，2026-10-23 更新）；systemd user service `magpie.service` 已启用并运行；API 监听 `*:3425`，Web 管理页监听 `127.0.0.1:3430`；公网 `/magpie-ui/` 使用独立 Basic Auth，`/magpie/*` 使用独立 Magpie Gateway Key；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
 - Obelisk CLI 版本：`0.2.5`
 - Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
-- 2026-12-26：GitHub Actions 51958201447 创建 7 个 Cloudflare 资源。独立用户服务 `herdr-web-cloudflared-named.service` 已启用，4 条 QUIC 连接。Mem 与 Magpie UI 匿名访问均跳转至 gezi-lab Access。Google 登录后功能待验收，ngrok 仍运行。
+- 2026-12-26：GitHub Actions 51958201447 创建 Named Tunnel 等资源，使用独立用户服务 `herdr-web-cloudflared-named.service`。随后 51970505335 更新 Tunnel 配置，移除两个 Access 应用和 Google IdP。Mem 与 Magpie 入口不再要求 Google 登录。
+- Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
 - 开发机公网入口定义：`dev/dev-machine/herdr-web`
 - 开发机公网入口服务：
   - `herdr-web-ttyd.service`：本地 `ttyd`，默认监听 `127.0.0.1:7681`
@@ -46,7 +47,7 @@
   - `herdr-web-ngrok.service`：通过 ngrok 暴露 Caddy router
 - `ducter.service`：Ducter 个人 AI 任务服务，监听 `127.0.0.1:7777`，数据目录 `~/.ducter`；经 Caddy `/ducter/` 路由和现有 ngrok 入口访问
   - `herdr-web-cloudflared.service`：可选 Cloudflare quick tunnel，绕开 ngrok pooling
-  - `magpie`：本地模型网关（OpenAI 兼容）监听 `127.0.0.1:3425`，通过 Caddy 公网 path `/magpie` strip 前缀直代接入（替代原 kiro-gateway，后者因 AWS SSO token 过期已停用）
+  - `magpie`：本地模型网关（OpenAI 兼容）监听 `*:3425`，通过 Caddy 公网 path `/magpie` strip 前缀直代接入（替代原 kiro-gateway，后者因 AWS SSO token 过期已停用）
   - Nowledge Mem 公网暴露：nmem backend 本机 `0.0.0.0:14242`，既是 REST API（含 MCP 端点 `/remote-api/mcp/`）也是 SPA Web UI（资源用绝对路径，UI 不能走 Caddy 子路径反代）
     - API / MCP：走 herdr 现有 ngrok 域名的稳定直代，无 302（API 客户端自拼 URL，不受 SPA 绝对路径问题影响）
       - `/mcp/*`：Caddy rewrite `/mcp/` → `/remote-api/mcp/` → 直代 `127.0.0.1:14242`，作为 MCP server 稳定后端入口
@@ -89,7 +90,7 @@
   - 应用或回退时执行 `NOWLEDGE_COMPOSE_PROJECT_DIR=$PWD docker compose -p docker -f compose.yaml -f compose.updater.yaml -f compose.local.yaml up -d --no-deps --pull never --wait mem`。强制刷新后比对主题列表与索引的代表性记忆。升级后若资源文件名变化，旧挂载不会生效，需重新验证。
   - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
   - controller：`nmemctl 2.4.0`
-  - 监听：`0.0.0.0:14242`，通过 NetBird/内网访问；不挂到公网 Caddy path
+  - Docker 发布 `0.0.0.0:14242` 和 `[::]:14242`。内置 Access Anywhere 已停止，自动启动关闭。独立 Named Tunnel 仍提供 Web 入口。
   - auto-update sidecar：`nowledge-mem-updater`，当前 enabled/running/healthy
   - 容器内存上限：`mem_limit: 8g`
   - Kuzu buffer pool：`NOWLEDGE_KUZU_BUFFER_POOL_SIZE=2GB`
@@ -166,9 +167,9 @@
   - 2026-09-04：已从 `0.10.75` 升级到 `0.10.76`，验证 `/livez`、`/health`、容器健康、Pro license、数据库连接、8 GiB 容器限制和 2 GB Kuzu buffer pool 正常；数据目录和本地 overlay 保持不变
 - 安装并配置 Nowledge Mem for Codex CLI
   - 参考文档：`https://mem.nowledge.co/docs/integrations/codex-cli.mdx`
-  - `nmem` CLI：`0.10.88`
+  - `nmem` CLI：`0.10.139`
   - 安装方式：`uv tool install nmem-cli --upgrade`
-  - nmem client：连接本机 Nowledge server 的 NetBird 地址 `http://10.1.0.240:14242`
+  - nmem client：连接 `http://127.0.0.1:14242`。2026-12-26 已轮换容器 API key 并同步本机客户端，配置权限为 `0600`。轮换后用 `nmem --json status` 和记忆搜索验证。
   - nmem config：`/home/debian/.nowledge-mem/config.json`
   - Codex marketplace：`nowledge-community` -> `https://github.com/nowledge-co/community.git`
   - Codex plugin：`nowledge-mem@nowledge-community`，版本 `0.1.37`，已 enabled
@@ -176,7 +177,7 @@
   - Stop hook：`/home/debian/.codex/hooks/nowledge-mem-stop-save.py`
   - hooks config：`/home/debian/.codex/hooks.json`
   - plugin Stop hook：`nowledge-mem@nowledge-community:hooks/hooks.json:stop:0:0` 已 disabled；保留 fallback Stop hook，避免 `PLUGIN_ROOT` 缺失导致重复保存或 hook 127
-  - 验证：`nmem status` ok，CLI `0.10.88` / server `0.10.89`，`codex mcp list` enabled，Working Memory 可读取，Codex transcript import 可搜索
+  - 2026-12-26 验证：CLI `0.10.139` / server `0.10.143`，本机状态检查、记忆搜索和写入通过。NetBird 当时没有在线对端，未验证跨设备访问。
   - 2026-08-13：Codex `custom` provider 的 Responses 请求曾返回 `426 WebSocket upgrade required`，导致宿主泛化提示模型不支持 tool calling；已将 `~/.codex/config.toml` 中该 provider 的 `supports_websockets` 设为 `true`，新 Codex 进程已成功调用 Nowledge Mem MCP `memory_search`
 - 安装并认证 `lark-cli`，版本 `1.0.96`
   - 管理方式：`mise` npm backend（`npm:@larksuite/cli`）
