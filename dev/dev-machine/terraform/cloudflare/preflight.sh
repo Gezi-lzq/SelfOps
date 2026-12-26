@@ -22,17 +22,10 @@ echo "::add-mask::$zone_id"
 echo '已确认 gezi.fyi 为活动区域。'
 
 for resource in "zones/$zone_id/dns_records?per_page=5" \
-  "accounts/$account/cfd_tunnel?is_deleted=false" \
-  "accounts/$account/access/apps" \
-  "accounts/$account/access/identity_providers"; do
+  "accounts/$account/cfd_tunnel?is_deleted=false"; do
   echo "检查 ${resource##*/}"
   cloudflare_get "$resource" | jq -e 'type == "array"' >/dev/null
 done
-cloudflare_get "accounts/$account/access/organizations" |
-  jq -e '.auth_domain == "gezi-lab.cloudflareaccess.com"' >/dev/null || {
-    echo '无法确认 gezi-lab Access 团队。' >&2
-    exit 1
-  }
 
 endpoint="https://$account.r2.cloudflarestorage.com"
 aws --endpoint-url "$endpoint" --region auto s3api list-objects-v2 \

@@ -5,15 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 选择机器分支后运行。check 只读检查连接，plan 生成计划，apply 仅首次创建。
+        description: 选择机器分支后运行。check 只读检查连接，plan 生成计划，apply 应用已批准的计划。
         type: choice
         required: true
         default: check
         options: [check, plan, apply]
-      recipient:
-        description: 首次部署接收令牌的 RSA 公钥（PEM 的 Base64，禁止填入私钥）
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -61,30 +57,17 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bash preflight.sh
-      - name: 使用 R2 状态生成计划或首次部署
+      - name: 使用 R2 状态生成计划或应用变更
         if: inputs.mode == 'plan' || inputs.mode == 'apply'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MODE: ${{ inputs.mode }}
-          RECIPIENT: ${{ inputs.recipient }}
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TF_VAR_google_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
-          TF_VAR_google_client_secret: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: |
-          : "${TF_VAR_google_client_id:?缺少 GOOGLE_OAUTH_CLIENT_ID}"
-          : "${TF_VAR_google_client_secret:?缺少 GOOGLE_OAUTH_CLIENT_SECRET}"
           terraform init -reconfigure -lockfile=readonly
           if [[ "$MODE" == plan ]]; then
             terraform plan -no-color -lock-timeout=60s
           else
             bash bootstrap.sh
           fi
-      - name: 交付加密的连接令牌
-        if: inputs.mode == 'apply'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: connector-${{ github.run_id }}
-          path: ${{ runner.temp }}/connector.enc
-          retention-days: 1
-          if-no-files-found: error
