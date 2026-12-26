@@ -103,9 +103,9 @@
 - Nowledge Mem 客户端在本机优先走 localhost，其他设备和接入内网的 CLI、CI 优先走 NetBird，使用 Mem API key 鉴权。
 - 私有访问：NetBird 访问 `gezi-dev` 和 Traefik 暴露的服务
 - kubectl：后续通过 NetBird IP / DNS 访问 k3s API
-- Named Tunnel 提供 Mem Web、REST、MCP 和 Magpie Web，不接入模型网关。公网 MCP 使用 `https://mem.gezi.fyi/mcp` 或 `https://mem.gezi.fyi/remote-api/mcp/`，通过 Streamable HTTP 连接，以 Mem API key 作为 Bearer Token。两个域名均由应用自身鉴权，不叠加 Cloudflare Access。
+- Named Tunnel 提供 Ducter（`ducter.gezi.fyi`，原生设备配对）、Mem Web、REST、MCP 和 Magpie Web，不接入模型网关。公网 MCP 使用 `https://mem.gezi.fyi/mcp` 或 `https://mem.gezi.fyi/remote-api/mcp/`，通过 Streamable HTTP 连接，以 Mem API key 作为 Bearer Token。两个域名均由应用自身鉴权，不叠加 Cloudflare Access。
 - 主要公网出口：维护 `ngrok -> 127.0.0.1:8780 Caddy router`，由 Caddy 按 path
-  反代 Herdr 和 Ducter。ngrok 和共用 8780 的 quick tunnel 不接入 Magpie 或 Nowledge Mem。
+  反代 Herdr。ngrok 和共用 8780 的 quick tunnel 不接入 Ducter、Magpie 或 Nowledge Mem。
 - 浏览器 Herdr 入口：通过同一个 Caddy router 暴露 `/`、`/history`、`/terminal/`、
   `/terminal-mobile/`；ttyd 必须启用 basic auth，ngrok token 和 ttyd 密码不写入仓库
 - 临时公网备用：cloudflared quick tunnel 指向同一个 `127.0.0.1:8780` Caddy router

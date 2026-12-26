@@ -1,6 +1,6 @@
 # Dev-Machine Public Router
 
-本目录维护开发机的浏览器入口。ngrok 和 Cloudflare quick tunnel 使用 Caddy path router。[Named Tunnel](../terraform/cloudflare/README.md) 将 Mem 请求转到本机 14242，将 Magpie Web 请求转到独立的 Caddy 端口 8781。
+本目录维护开发机的浏览器入口。ngrok 和 Cloudflare quick tunnel 使用 Caddy path router。[Named Tunnel](../terraform/cloudflare/README.md) 将 Ducter 请求转到本机 7777，将 Mem 请求转到本机 14242，将 Magpie Web 请求转到独立的 Caddy 端口 8781。
 
 当前最重要的用途是 Herdr 浏览器访问：在手机上查看 Herdr session、agent 状态、pane history，并在需要时进入对应 Herdr terminal。
 
@@ -22,7 +22,6 @@ browser
 127.0.0.1:7682  ttyd mobile terminal profile
 127.0.0.1:8765  herdr-status
 127.0.0.1:8780  Caddy public router
-127.0.0.1:7777  Ducter home
 ```
 
 用户面对的入口：
@@ -30,7 +29,6 @@ browser
 ```text
 /               gezi-dev service homepage
 /herdr          Herdr Status Dashboard
-/ducter/        Ducter personal AI（本机 Codex，设备配对）
 ```
 
 Herdr 子路由：
@@ -346,7 +344,7 @@ handle /tool-name/* {
 
 ## 验证清单
 
-确认 8780 和 ngrok 对 `/magpie-ui/`、`/api/plugin-pages`、`/_magpie/plugin/test/`、`/magpie/v1/models`、`/mcp/` 和 `/nmem-api/health` 均返回 404。保留 Herdr 的 `/api.json`。
+确认 8780 和 ngrok 对 `/ducter/`、`/magpie-ui/`、`/api/plugin-pages`、`/_magpie/plugin/test/`、`/magpie/v1/models`、`/mcp/` 和 `/nmem-api/health` 均返回 404。保留 Herdr 的 `/api.json`。
 
 本地路由：
 
