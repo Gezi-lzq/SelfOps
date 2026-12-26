@@ -1,6 +1,6 @@
 # Dev-Machine Public Router
 
-本目录维护当前开发机的公共浏览器入口。它把多个本机 localhost 服务收敛到同一个 Caddy path router，再通过 ngrok 或 Cloudflare quick tunnel 暴露出去。
+本目录维护开发机的浏览器入口。ngrok 和 Cloudflare quick tunnel 使用 Caddy path router。首期 [Named Tunnel](../terraform/cloudflare/README.md) 直接回源 Mem 和 Magpie 的 Web 端口。
 
 当前最重要的用途是 Herdr 浏览器访问：在手机上查看 Herdr session、agent 状态、pane history，并在需要时进入对应 Herdr terminal。
 

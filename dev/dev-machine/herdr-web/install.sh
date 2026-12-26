@@ -60,6 +60,10 @@ render_unit \
   "$selfops_root/dev/dev-machine/herdr-web/systemd/nmem-redirect.service" \
   "$systemd_user_dir/nmem-redirect.service"
 
+render_unit \
+  "$selfops_root/dev/dev-machine/herdr-web/systemd/herdr-web-cloudflared-named.service" \
+  "$systemd_user_dir/herdr-web-cloudflared-named.service"
+
 "$selfops_root/dev/dev-machine/herdr-status/install.sh"
 
 systemctl --user daemon-reload

@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare Named Tunnel for Mem and Magpie web UIs
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=__SELFOPS_ROOT__/dev/dev-machine/herdr-web/bin/herdr-web-cloudflared-named
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

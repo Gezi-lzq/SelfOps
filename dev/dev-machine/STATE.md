@@ -37,6 +37,7 @@
 - Obelisk CLI 版本：`0.2.5`
 - Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
+- 2026-12-26：GitHub Actions 51958201447 创建 7 个 Cloudflare 资源。独立用户服务 `herdr-web-cloudflared-named.service` 已启用，4 条 QUIC 连接。Mem 与 Magpie UI 匿名访问均跳转至 gezi-lab Access。Google 登录后功能待验收，ngrok 仍运行。
 - 开发机公网入口定义：`dev/dev-machine/herdr-web`
 - 开发机公网入口服务：
   - `herdr-web-ttyd.service`：本地 `ttyd`，默认监听 `127.0.0.1:7681`

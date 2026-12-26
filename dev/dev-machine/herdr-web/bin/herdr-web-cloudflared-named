@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+token_file="${HERDR_WEB_CLOUDFLARED_TOKEN_FILE:-$HOME/.config/selfops/cloudflare-tunnel-token}"
+[[ -r "$token_file" ]] || { echo "Cloudflare tunnel token file is missing: $token_file" >&2; exit 1; }
+exec cloudflared tunnel run --token-file "$token_file"
