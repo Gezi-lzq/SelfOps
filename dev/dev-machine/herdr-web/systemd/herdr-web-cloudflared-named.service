@@ -1,5 +1,5 @@
 [Unit]
-Description=Cloudflare Named Tunnel for Mem and Magpie web UIs
+Description=Cloudflare Named Tunnel for gezi-dev
 After=network-online.target
 
 [Service]

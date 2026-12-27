@@ -1,7 +1,6 @@
 [Unit]
-Description=Local Caddy router for dev-machine public access
-After=network-online.target herdr-web-ttyd.service herdr-web-ttyd-mobile.service herdr-status.service magpie.service
-Requires=herdr-web-ttyd.service herdr-web-ttyd-mobile.service herdr-status.service
+Description=Local Caddy proxy for Magpie Web
+After=network-online.target magpie.service
 
 [Service]
 Type=simple

@@ -7,8 +7,8 @@
 | [PLAN.md](./PLAN.md) | 目标状态 |
 | [STATE.md](./STATE.md) | 当前状态与变更记录 |
 | [cloud-storage](./cloud-storage/) | Agent 文件上传与异地备份约定 |
-| [herdr-web](./herdr-web/) | 通过 Caddy + ngrok 暴露开发机公网入口，当前承载 Herdr |
-| [herdr-status](./herdr-status/) | 手机友好的 Herdr session/agent 只读状态页 |
+| [herdr](./herdr/) | Alma Server 与 Herdr Core 浏览器入口 |
+| [herdr-web](./herdr-web/) | 共享 Named Tunnel 和 Magpie Web 反代 |
 | [t3-nmem-sync](./t3-nmem-sync/) | T3 会话定时补偿同步与 Codex Hook 检查 |
 | [mihomo](./mihomo/) | Mihomo TUN、订阅更新和 NetBird 共存策略 |
 | [system-protection](./system-protection/) | 系统盘、日志、Swap 与管理通道 OOM 保护 |

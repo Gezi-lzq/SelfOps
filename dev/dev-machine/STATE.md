@@ -39,25 +39,16 @@
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
 - 2026-12-26：GitHub Actions 51958201447 创建 Named Tunnel 等资源，使用独立用户服务 `herdr-web-cloudflared-named.service`。随后 51970505335 更新 Tunnel 配置，移除两个 Access 应用和 Google IdP。Mem 与 Magpie 入口不再要求 Google 登录。
 - Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
-- 开发机公网入口定义：`dev/dev-machine/herdr-web`
-- 开发机公网入口服务：
-  - `herdr-web-ttyd.service`：本地 `ttyd`，默认监听 `127.0.0.1:7681`
-  - `herdr-status.service`：只读手机状态页，默认监听 `127.0.0.1:8765`
-  - `herdr-web-proxy.service`：本地 Caddy path router，监听 `127.0.0.1:8780`，作为主要公网反向代理出口
-  - `herdr-web-ngrok.service`：通过 ngrok 暴露 Caddy router
+- Herdr 浏览器入口 `https://herdr.gezi.fyi/` 使用 Alma Server 0.4.3127 和 Herdr Core 0.1.23。用户服务 `alma-server` 仅监听 `127.0.0.1:23001`，`herdr-core` 启动持久终端。单账号 Google Access + Tunnel JWT 校验。详见 [操作说明](./herdr/)。
+- 2026-12-27：Actions 52074094486 应用 Herdr 路由，52074184333 复查无差异。已验证匿名跳转、Alma API 识别 Codex 工作区。旧 ngrok、ttyd、状态页、临时隧道和 TUI 入口已退役。
+- `herdr-web-proxy.service` 只为 Magpie Web 提供 8781 反代，独立于 Alma。
 - `ducter.service`：Ducter [`0.1.301+gezi.1`](https://github.com/Gezi-lzq/ducter/releases/tag/v0.1.301%2Bgezi.1)（2026-12-27，Linux x64，`3665463`），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
   - 该 fork 修复飞书 64 位帧 ID 解码和 ACK 精度。此版本跳过本机主程序的夜间更新，保留手动升级、其他工具和 worker 更新。手动切回上游前先确认飞书修复已合入。
   - 原版备份为 `~/.local/state/ducter-backups/ducter-0.1.301-8b79291`。回滚时替换 `~/.local/bin/ducter` 并重启用户服务，再运行下方检查脚本。
   - 2026-12-26：GitHub Actions 51989290527 新增代理 DNS 和回源，51989371374 和 51992453741 确认零变更。新域名为唯一 reach 地址。直连公网配对并收到 WebSocket 消息，匿名 `/ws` 返回 401。旧 ngrok 路径返回 404。
   - 新域名上线后部分出口出现 `ERR_CONNECTION_CLOSED`。升级后仍有失败。18:53 UTC 观察到 Google DNS 的 NXDOMAIN 缓存到期，6 个出口复测通过，用户确认恢复。未确认用户所用解析器。普通 Chrome 已完成配对并收到 WebSocket 消息，测试设备已撤销。
   - 检查脚本：`dev/dev-machine/ducter/check.sh`，校验服务/监听范围/文件权限/唯一配对地址/本地与公网健康检查及匿名拒绝，运行全绿。
-  - `herdr-web-cloudflared.service`：可选 Cloudflare quick tunnel，绕开 ngrok pooling
-  - 2026-12-26：从 8780 移除 Magpie 和 Nowledge Mem 路由及首页入口。ngrok 旧路径返回 404，Ducter 随后独立迁出，保留 Herdr。Magpie 模型网关仍监听 `*:3425`，未接入 Named Tunnel。
-  - 本机环境文件：`/home/debian/.config/selfops/herdr-web.env`，不提交仓库
-  - 当前 ngrok URL：`https://dichroiscopic-joella-declinate.ngrok-free.dev`
-- `ttyd` 版本：`1.7.7-40e79c7`，由 `mise` 管理
 - `caddy` 版本：`v2.11.4`，由 `mise` 管理
-- `ngrok` 版本：`3.39.8`，安装到 `/home/debian/.local/bin/ngrok`
 - `cloudflared` 版本：`2026.9.3`，由 `mise` 管理
 - Mihomo：`mihomo.service` 已启用并运行，订阅由 `mihomo-subscription.timer` 每 6 小时检查
   - 订阅密钥：`/etc/mihomo/subscription.env`，权限 `600`，不提交仓库
@@ -261,43 +252,6 @@
   - 结论：访问体验偏卡，当前不采用
   - 已删除仓库中的 `dev/dev-machine/terraform/netbird` 配置
 - `Homepage` 相关 Ingress 和 `HOMEPAGE_ALLOWED_HOSTS` 配置已随应用退役删除
-- 添加开发机公网 Caddy router 声明：
-  - 目录：`dev/dev-machine/herdr-web`
-  - 方式：本机服务只监听 localhost，由 Caddy `127.0.0.1:8780` 按 path 反代，`ngrok` 对外暴露 Caddy
-  - 当前主要用途：Herdr 状态页、history、desktop/mobile ttyd 终端
-  - 默认浏览器终端命令：`herdr --session browser`
-  - 管理入口：`mise run herdr-web:*`
-- 安装并验证 Herdr 浏览器入口本地端：
-  - `ttyd` 已通过 `mise install ttyd` 安装
-  - `caddy` 已通过 `mise install caddy` 安装
-  - `ngrok` 已通过 `mise run herdr-web:install-ngrok` 安装
-  - `mise run herdr-web:install` 已生成 systemd user units 和本机 env 文件
-  - `herdr-web-ttyd.service` 已启动，`http://127.0.0.1:7681` 返回 HTTP 401 basic auth
-  - `herdr-web-ttyd-mobile.service` 已启动，`http://127.0.0.1:7682` 返回 HTTP 401 basic auth
-  - `herdr-status.service` 已启动，`http://127.0.0.1:8765` 返回 Herdr 状态页
-  - `herdr-web-proxy.service` 已启动，`http://127.0.0.1:8780/` 返回状态页，`/terminal/` 和
-    `/terminal-mobile/` 返回 ttyd
-  - `ngrok config add-authtoken` 已配置本机 token
-  - `herdr-web-ngrok.service` 已启动；因账号 endpoint 已在线，当前本机 env 设置
-    `HERDR_WEB_NGROK_POOLING=true`
-  - 公网 URL 当前 path 设计：
-    - `/`：gezi-dev 服务 homepage
-    - 顶层入口为 `/herdr`
-    - Herdr 内部/兼容路径：
-      - `/herdr/api.json`：状态 JSON
-      - `/herdr/history`：只读可滚动 pane history，适合手机查看当前执行输出
-      - `/herdr/terminal/`：ttyd 终端
-      - `/herdr/terminal-mobile/`：手机字体配置的 ttyd 终端
-      - `/api.json`、`/history`、`/terminal/`、`/terminal-mobile/`：旧链接兼容别名
-    - Nowledge Mem 不挂到公网 path；其前端资源使用绝对 `/app/assets` 路径，不适合稳定挂在 Caddy 子路径下
-  - 后续新增对外工具时，优先添加到 `dev/dev-machine/herdr-web/Caddyfile` 的 path-specific
-    `handle` block，再通过同一个 ngrok URL 暴露
-  - 注意：当前 ngrok endpoint 仍存在旧 backend；pooling 下公网请求可能间歇命中旧 backend 并返回
-    `ERR_NGROK_3801`。稳定使用前应在 ngrok 侧关闭旧 endpoint，或配置新的静态 endpoint 后关闭 pooling。
-- 添加 Cloudflare quick tunnel 备选公网入口：
-  - `herdr-web-cloudflared.service` 暴露同一个本地 Caddy router：`http://127.0.0.1:8780`
-  - 管理命令：`mise run herdr-web:start-cloudflared`、`mise run herdr-web:cloudflared-url`
-  - 用途：当 ngrok 静态 endpoint 因 pooling/旧 backend 不稳定时，提供单 backend 临时公网 URL
 
 ## 待完成
 

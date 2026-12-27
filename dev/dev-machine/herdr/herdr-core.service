@@ -1,0 +1,13 @@
+[Unit]
+Description=Start persistent Herdr Core terminals
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h
+ExecStart=%h/.local/bin/hc server start
+UMask=0077
+
+[Install]
+WantedBy=default.target
