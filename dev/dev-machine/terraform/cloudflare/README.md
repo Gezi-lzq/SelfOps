@@ -1,16 +1,16 @@
 # gezi-dev 的 Cloudflare Named Tunnel
 
-发布 Ducter、Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。Alma 通过 Google 单账号 Access 后连接本机 Alma。
+发布 Ducter、Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。Ovis 沿用原 Alma 域名和 Access 应用，回源后还需设备配对或令牌。
 
 | 公网入口 | 本机回源 | 应用认证 |
 | --- | --- | --- |
-| https://alma.gezi.fyi/ | 127.0.0.1:23001 | Google 单账号 Access，Tunnel 校验 JWT |
+| https://alma.gezi.fyi/ | 127.0.0.1:23001 | Google 单账号 Access，Tunnel 校验 JWT，Ovis 设备认证 |
 | https://ducter.gezi.fyi/ | 127.0.0.1:7777 | Ducter 设备配对 |
 | https://mem.gezi.fyi/app/ | 127.0.0.1:14242 | Mem API key |
 | https://mem.gezi.fyi/mcp 和 /remote-api/mcp/ | 127.0.0.1:14242 | Bearer Token（Mem API key） |
 | https://magpie.gezi.fyi/ | 127.0.0.1:8781 -> 127.0.0.1:3430 | Magpie Web key |
 
-除 Alma 外不叠加 Cloudflare Access。鉴权只靠各应用自身凭据：Mem 用 API key，Magpie 用 `MAGPIE_WEB_KEY` 写入的登录 Cookie。Mem CLI 使用域名根地址，MCP 使用 Streamable HTTP，密钥仅放在客户端凭据配置中。模型网关 3425 不接入新 Tunnel。
+除 Ovis 外不叠加 Cloudflare Access。鉴权只靠各应用自身凭据：Mem 用 API key，Magpie 用 `MAGPIE_WEB_KEY` 写入的登录 Cookie。Mem CLI 使用域名根地址，MCP 使用 Streamable HTTP，密钥仅放在客户端凭据配置中。模型网关 3425 不接入新 Tunnel。
 
 采用「去掉 Access」而非「给插件路径加 bypass」的原因：Magpie 插件页跑在 opaque-origin 沙箱 iframe 里，其 CORS 预检不带 cookie，会被 Cloudflare Access 拦成 403。Access 全站保护与插件页的 `Origin: null` 请求不兼容，去掉后由 Magpie 原生处理。
 
@@ -47,6 +47,6 @@
 
 ## 验收和回退
 
-启动 herdr-web-cloudflared-named.service。用无痕窗口确认 Alma 跳转 Access，其他应用保持自身登录页，再用对应凭据验证 Mem 读写、Magpie 管理页和沙箱插件。对两个 MCP 路径分别发送 initialize，确认匿名返回 401，携带有效 Bearer Token 返回 200 且能执行 tools/list。不要记录请求头或会话标识。
+启动 herdr-web-cloudflared-named.service。用无痕窗口确认 Ovis 跳转 Access，其他应用保持自身登录页，再用对应凭据验证 Mem 读写、Magpie 管理页和沙箱插件。对两个 MCP 路径分别发送 initialize，确认匿名返回 401，携带有效 Bearer Token 返回 200 且能执行 tools/list。不要记录请求头或会话标识。
 
 需单独关闭 MCP 时，在 Mem 回源规则前恢复匹配 `(?i)^/+(remote-api/+)?mcp(/|$)` 的 `http_status:404` 规则，更新测试和部署守卫，审查计划后应用。紧急停止 Named Tunnel 会同时影响四个域名。

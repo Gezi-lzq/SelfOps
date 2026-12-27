@@ -23,7 +23,7 @@
 - `obelisk` 由 mise 的 npm backend 管理；本地会话索引保存在 `~/.obelisk/`，不写入仓库
 - `azure-cli` 由 `mise` 的 pipx backend 管理；Azure 登录态保存在本机用户目录，不写入仓库
 - `go` 由 mise 管理版本，GOPATH 设为 `~/go`（Go 默认值），`go install` 的二进制放在 `~/go/bin`
-- `caddy` 由 mise 管理，用于 Magpie Web 本地反代。Herdr Core 与 Alma Server 的版本和安装入口见 [Alma](../dev-machine/alma/)。
+- `caddy` 由 mise 管理，用于 Magpie Web 本地反代。Herdr Core 与 Ovis 的版本和安装入口见 [Ovis](../dev-machine/ovis/)。
 
 ## 文件布局
 

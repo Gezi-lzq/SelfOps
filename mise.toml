@@ -82,13 +82,13 @@ run = "docker-compose ps"
 description = "Expose Grafana via Cloudflare quick tunnel"
 run = "cloudflared tunnel --url http://localhost:3000"
 
-[tasks."alma:install"]
-description = "Install Herdr Core and Alma Server"
-run = "bash dev/dev-machine/alma/install.sh"
+[tasks."ovis:install"]
+description = "Install Herdr Core and Ovis"
+run = "bash dev/dev-machine/ovis/install.sh"
 
-[tasks."alma:check"]
-description = "Check Herdr Core, Alma Server and Cloudflare Access"
-run = "bash dev/dev-machine/alma/check.sh"
+[tasks."ovis:check"]
+description = "Check Herdr Core, Ovis and Cloudflare Access"
+run = "bash dev/dev-machine/ovis/check.sh"
 
 [tasks."agent:scan"]
 description = "Scan configured roots for existing agent skills"
@@ -101,3 +101,7 @@ run = "mise -C dev/agent-runtime run agent:plan"
 [tasks."agent:apply"]
 description = "Apply skill source sync and runtime directory changes"
 run = "mise -C dev/agent-runtime run agent:apply"
+
+[tasks."ovis:pair"]
+description = "Show a short-lived Ovis device pairing code"
+run = "bash dev/dev-machine/ovis/pair.sh"

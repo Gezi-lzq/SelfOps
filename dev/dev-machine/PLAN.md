@@ -104,7 +104,7 @@
 - 私有访问：NetBird 访问 `gezi-dev` 和 Traefik 暴露的服务
 - kubectl：后续通过 NetBird IP / DNS 访问 k3s API
 - Named Tunnel 提供 Ducter（`ducter.gezi.fyi`，原生设备配对）、Mem Web、REST、MCP 和 Magpie Web，不接入模型网关。公网 MCP 使用 `https://mem.gezi.fyi/mcp` 或 `https://mem.gezi.fyi/remote-api/mcp/`，通过 Streamable HTTP 连接，以 Mem API key 作为 Bearer Token。上述服务均由应用自身鉴权，不叠加 Cloudflare Access。
-- Alma Server 使用 Herdr Core 运行终端。通过同一 Named Tunnel 的 `alma.gezi.fyi` 使用浏览器，单独启用 Google 单账号 Access 和回源 JWT 校验。
+- Ovis 使用 Herdr Core 运行终端。通过同一 Named Tunnel 的 `alma.gezi.fyi` 使用浏览器，单独启用 Google 单账号 Access 和回源 JWT 校验。
 - 长期公网：可选 `cloudflare-tunnel-ingress-controller`
 - 不默认把 k3s Pod CIDR / Service CIDR 发布到 NetBird
 

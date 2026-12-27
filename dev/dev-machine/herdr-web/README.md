@@ -7,4 +7,4 @@
 
 运行 `bash dev/dev-machine/herdr-web/install.sh` 渲染并启用服务。重启代理会短暂影响 Magpie Web。通过 `curl -I http://127.0.0.1:8781/` 确认匿名请求返回 401。
 
-[Alma 浏览器访问](../alma/) 经 [Cloudflare Access](../terraform/cloudflare/) 直达 Alma Server，不通过 Caddy。
+[Ovis 浏览器访问](../ovis/) 经 [Cloudflare Access](../terraform/cloudflare/) 直达 Ovis，不通过 Caddy。

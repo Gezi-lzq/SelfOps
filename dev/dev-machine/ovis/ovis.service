@@ -1,0 +1,19 @@
+[Unit]
+Description=Ovis with Herdr Core
+After=network-online.target herdr-core.service
+Wants=herdr-core.service
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h
+Environment=HOST=127.0.0.1 PORT=23001 OVIS_RUNTIME=herdr-core OVIS_TELEMETRY=0
+Environment=OVIS_HC_BIN=%h/.local/bin/hc
+Environment=OVIS_PTY_SIDECAR_BIN=%h/.local/share/ovis/0.5.19/ovis-pty-sidecar
+EnvironmentFile=%h/.config/selfops/ovis.env
+ExecStart=%h/.local/share/ovis/0.5.19/ovis-server serve
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

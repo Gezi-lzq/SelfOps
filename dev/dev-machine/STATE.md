@@ -39,9 +39,9 @@
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
 - 2026-12-26：GitHub Actions 51958201447 创建 Named Tunnel 等资源，使用独立用户服务 `herdr-web-cloudflared-named.service`。随后 51970505335 更新 Tunnel 配置，移除两个 Access 应用和 Google IdP。Mem 与 Magpie 入口不再要求 Google 登录。
 - Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
-- Alma 浏览器入口 `https://alma.gezi.fyi/` 使用 Alma Server 0.4.3127 和 Herdr Core 0.1.23。用户服务 `alma-server` 仅监听 `127.0.0.1:23001`，`herdr-core` 启动持久终端。单账号 Google Access + Tunnel JWT 校验。详见 [操作说明](./alma/)。
+- 2026-12-27 已停用 Alma Server 和自启，保留原数据。Ovis 0.5.19 复用 `https://alma.gezi.fyi/` 和 `127.0.0.1:23001`。用户服务 `ovis` 连接 Herdr Core 0.1.23，已验证原 Codex 会话、Google Access 匿名跳转和应用认证。Tunnel 保留 JWT 校验。详见 [操作说明](./ovis/)。
 - 2026-12-27：Actions 52074094486 应用 Herdr 路由，52074184333 复查无差异。已验证匿名跳转、Alma API 识别 Codex 工作区。旧 ngrok、ttyd、状态页、临时隧道和 TUI 入口已退役。
-- `herdr-web-proxy.service` 只为 Magpie Web 提供 8781 反代，独立于 Alma。
+- `herdr-web-proxy.service` 只为 Magpie Web 提供 8781 反代，独立于 Ovis。
 - `ducter.service`：Ducter [`0.1.301+gezi.1`](https://github.com/Gezi-lzq/ducter/releases/tag/v0.1.301%2Bgezi.1)（2026-12-27，Linux x64，`3665463`），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
   - 该 fork 修复飞书 64 位帧 ID 解码和 ACK 精度。此版本跳过本机主程序的夜间更新，保留手动升级、其他工具和 worker 更新。手动切回上游前先确认飞书修复已合入。
   - 原版备份为 `~/.local/state/ducter-backups/ducter-0.1.301-8b79291`。回滚时替换 `~/.local/bin/ducter` 并重启用户服务，再运行下方检查脚本。
