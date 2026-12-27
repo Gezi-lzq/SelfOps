@@ -64,7 +64,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           TF_VAR_google_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_client_secret: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
-          TF_VAR_access_allowed_email: ${{ secrets.HERDR_ACCESS_EMAIL }}
+          TF_VAR_access_allowed_email: ${{ secrets.ALMA_ACCESS_EMAIL }}
           MODE: ${{ inputs.mode }}
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |

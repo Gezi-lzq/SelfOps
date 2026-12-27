@@ -1,7 +1,7 @@
 locals {
   services = {
     ducter = "http://127.0.0.1:7777"
-    herdr  = "http://127.0.0.1:23001"
+    alma   = "http://127.0.0.1:23001"
     mem    = "http://127.0.0.1:14242"
     magpie = "http://127.0.0.1:8781"
   }
@@ -21,11 +21,11 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "this" {
       [for name, target in local.services : {
         hostname = "${name}.${var.domain}"
         service  = target
-        origin_request = name == "herdr" ? {
+        origin_request = name == "alma" ? {
           access = {
             required  = true
             team_name = "gezi-lab"
-            aud_tag   = [cloudflare_zero_trust_access_application.herdr.aud]
+            aud_tag   = [cloudflare_zero_trust_access_application.alma.aud]
           }
         } : null
       }],
@@ -55,10 +55,10 @@ resource "cloudflare_zero_trust_access_identity_provider" "google" {
   }
 }
 
-resource "cloudflare_zero_trust_access_application" "herdr" {
+resource "cloudflare_zero_trust_access_application" "alma" {
   account_id                = var.account_id
-  name                      = "herdr.${var.domain}"
-  domain                    = "herdr.${var.domain}"
+  name                      = "alma.${var.domain}"
+  domain                    = "alma.${var.domain}"
   type                      = "self_hosted"
   session_duration          = "12h"
   auto_redirect_to_identity = true
@@ -68,4 +68,14 @@ resource "cloudflare_zero_trust_access_application" "herdr" {
     decision = "allow"
     include  = [{ email = { email = var.access_allowed_email } }]
   }]
+}
+
+moved {
+  from = cloudflare_zero_trust_access_application.herdr
+  to   = cloudflare_zero_trust_access_application.alma
+}
+
+moved {
+  from = cloudflare_dns_record.service["herdr"]
+  to   = cloudflare_dns_record.service["alma"]
 }
