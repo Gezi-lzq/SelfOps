@@ -7,7 +7,7 @@
 | [PLAN.md](./PLAN.md) | 目标状态 |
 | [STATE.md](./STATE.md) | 当前状态与变更记录 |
 | [cloud-storage](./cloud-storage/) | Agent 文件上传与异地备份约定 |
-| [herdr](./herdr/) | Alma Server 与 Herdr Core 浏览器入口 |
+| [alma](./alma/) | Alma Server 与 Herdr Core 浏览器入口 |
 | [herdr-web](./herdr-web/) | 共享 Named Tunnel 和 Magpie Web 反代 |
 | [t3-nmem-sync](./t3-nmem-sync/) | T3 会话定时补偿同步与 Codex Hook 检查 |
 | [mihomo](./mihomo/) | Mihomo TUN、订阅更新和 NetBird 共存策略 |

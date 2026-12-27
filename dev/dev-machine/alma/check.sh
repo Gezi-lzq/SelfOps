@@ -5,7 +5,7 @@ for unit in herdr-core alma-server herdr-web-cloudflared-named; do
 done
 [[ $(ss -H -lnt 'sport = :23001' | awk '{print $4}') == 127.0.0.1:23001 ]]
 local_url=http://127.0.0.1:23001
-domain=herdr.gezi.fyi
+domain=alma.gezi.fyi
 curl -fsS --max-time 10 -H "Host: $domain" -H "Origin: https://$domain" "$local_url/api/herdr/info" |
   jq -e '.online and .herdr.core.id != null' >/dev/null
 [[ $(curl -sS --max-time 10 -H 'Origin: https://example.org' -o /dev/null -w '%{http_code}' "$local_url/api/herdr/info") == 403 ]]

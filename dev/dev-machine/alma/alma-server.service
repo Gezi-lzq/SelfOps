@@ -5,7 +5,7 @@ Wants=herdr-core.service
 
 [Service]
 Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
-Environment=ALMA_ALLOWED_ORIGINS=https://herdr.gezi.fyi
+Environment=ALMA_ALLOWED_ORIGINS=https://alma.gezi.fyi
 Environment=ALMA_TOOL_APPROVAL=ask
 Environment=ALMA_AUTO_UPDATE=0
 Environment=ALMA_PORT=23001

@@ -82,13 +82,13 @@ run = "docker-compose ps"
 description = "Expose Grafana via Cloudflare quick tunnel"
 run = "cloudflared tunnel --url http://localhost:3000"
 
-[tasks."herdr:install"]
+[tasks."alma:install"]
 description = "Install Herdr Core and Alma Server"
-run = "bash dev/dev-machine/herdr/install.sh"
+run = "bash dev/dev-machine/alma/install.sh"
 
-[tasks."herdr:check"]
+[tasks."alma:check"]
 description = "Check Herdr Core, Alma Server and Cloudflare Access"
-run = "bash dev/dev-machine/herdr/check.sh"
+run = "bash dev/dev-machine/alma/check.sh"
 
 [tasks."agent:scan"]
 description = "Scan configured roots for existing agent skills"
