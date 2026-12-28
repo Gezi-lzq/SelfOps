@@ -1,3 +1,6 @@
+# 已退役的反向代理实验。保留本地状态和旧初始化文件的忽略规则。
+/.terraform.lock.hcl
+/versions.tf
 .terraform/
 terraform.tfstate
 terraform.tfstate.*

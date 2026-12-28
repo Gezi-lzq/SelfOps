@@ -1,6 +1,6 @@
 # 开发机当前状态
 
-日期：2026-12-16
+最近核对：2026-12-28
 
 ## 当前状态
 
@@ -27,20 +27,14 @@
 - k3s 版本：`v1.35.5+k3s1`
 - kubectl 版本：`1.36.5`，与 k3s API Server 保持一个 minor 以内
 - k3s 节点状态：`Ready`
-- CLIProxyAPI 版本：`7.1.56`
-- CLIProxyAPI 安装目录：`/home/debian/cliproxyapi`
-- CLIProxyAPI 配置：`/home/debian/cliproxyapi/config.yaml`
-- CLIProxyAPI 管理密钥文件：`/home/debian/cliproxyapi/.management-secret`，权限 `600`，不提交仓库
-- CLIProxyAPI 监听：`0.0.0.0:8317`
-- CLIProxyAPI systemd user service：`cliproxyapi.service`，当前运行中，尚未 enable
+- `cliproxyapi.service` 已停止，未启用自启。unit 指向的 `/home/debian/cliproxyapi` 目录已不存在，当前无 8317 监听。
 - magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.7773`，2026-12-26 核实）；systemd user service `magpie.service` 已启用并运行；API 监听 `*:3425`，Web 管理页监听 `127.0.0.1:3430`；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
 - Obelisk CLI 版本：`0.2.5`
 - Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
-- 2026-12-26：GitHub Actions 51958201447 创建 Named Tunnel 等资源，使用独立用户服务 `herdr-web-cloudflared-named.service`。随后 51970505335 更新 Tunnel 配置，移除两个 Access 应用和 Google IdP。Mem 与 Magpie 入口不再要求 Google 登录。
+- `herdr-web-cloudflared-named.service` 承载[共享 Named Tunnel](./terraform/cloudflare/)。仅 Ovis 使用 Cloudflare Access。
 - Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
-- 2026-12-27 已停用 Alma Server 和自启，保留原数据。Ovis 0.5.19 复用 `https://alma.gezi.fyi/` 和 `127.0.0.1:23001`。用户服务 `ovis` 连接 Herdr Core 0.1.23，已验证原 Codex 会话、Google Access 匿名跳转和应用认证。Tunnel 保留 JWT 校验。详见 [操作说明](./ovis/)。
-- 2026-12-27：Actions 52074094486 应用 Herdr 路由，52074184333 复查无差异。已验证匿名跳转、Alma API 识别 Codex 工作区。旧 ngrok、ttyd、状态页、临时隧道和 TUI 入口已退役。
+- [Ovis](./ovis/) 0.5.19 连接 Herdr Core 0.1.23。`https://ovis.gezi.fyi/` 回源 `127.0.0.1:23001`，使用 Google 单账号 Access、Tunnel JWT 校验和 Ovis 设备配对。2026-12-28 Actions 52227050351 已完成域名切换。Alma 已停用，保留数据。
 - `herdr-web-proxy.service` 只为 Magpie Web 提供 8781 反代，独立于 Ovis。
 - `ducter.service`：Ducter [`0.1.301+gezi.1`](https://github.com/Gezi-lzq/ducter/releases/tag/v0.1.301%2Bgezi.1)（2026-12-27，Linux x64，`3665463`），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
   - 该 fork 修复飞书 64 位帧 ID 解码和 ACK 精度。此版本跳过本机主程序的夜间更新，保留手动升级、其他工具和 worker 更新。手动切回上游前先确认飞书修复已合入。
@@ -72,21 +66,24 @@
 - rclone 版本：`1.75.1`，由 `mise` 管理
 - Google Cloud CLI 版本：`586.0.0`，由 apt 管理
 - Nowledge Mem Docker deploy：`/home/debian/nowledge-mem/community/docker`
-  - 容器：`nowledge-mem`，2026-12-23 升级至 `0.10.136`，本机和 Web API 主题索引均通过验证。
+  - 容器：`nowledge-mem`，当前镜像 `nowledgelabs/mem:0.10.145`。
   - 定时备份直接调用容器内的 `/data/export`，校验 ZIP 后再上传，避免依赖 Compose 的 `.env` 读取权限。
   - Web Wiki 的相关记忆优先使用 `top_memories`，缺少代表性记忆时才查询最近记录。未改动图谱。仅验证过 0.10.136。
   - 复现时在原版服务运行期间进入部署目录，执行 `python3 ~/SelfOps/dev/dev-machine/nmem-wiki.py`。将生成文件通过 `compose.local.yaml` 的 `mem.volumes` 以 `./knowledge-wiki-view-YjzxSoxA.js:/usr/local/share/nowledge-mem/web-dist/assets/knowledge-wiki-view-YjzxSoxA.js:ro` 挂载。回退时仅移除这一挂载。
   - 应用或回退时执行 `NOWLEDGE_COMPOSE_PROJECT_DIR=$PWD docker compose -p docker -f compose.yaml -f compose.updater.yaml -f compose.local.yaml up -d --no-deps --pull never --wait mem`。强制刷新后比对主题列表与索引的代表性记忆。升级后若资源文件名变化，旧挂载不会生效，需重新验证。
   - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
   - controller：`nmemctl 2.4.0`
-  - Docker 发布 `0.0.0.0:14242` 和 `[::]:14242`。内置 Access Anywhere 已停止，自动启动关闭。独立 Named Tunnel 提供 Web、REST 和 MCP。
+  - Docker 发布 `0.0.0.0:14242` 和 `[::]:14242`。内置 Access Anywhere 已停止，自动启动关闭。共享 Named Tunnel 提供 Web、REST 和 MCP。
   - 2026-12-26：GitHub Actions 51987241974 移除 Mem MCP 的 404 规则，51987354828 确认无剩余变更。更新器同期将 Mem 升至 `0.10.145`。公网 `/mcp` 和 `/remote-api/mcp/` 匿名初始化返回 401，使用 Mem API key 初始化和 `tools/list` 均返回 200，各列出 76 个工具。
   - auto-update sidecar：`nowledge-mem-updater`，当前 enabled/running/healthy
   - 容器内存上限：`mem_limit: 8g`
   - Kuzu buffer pool：`NOWLEDGE_KUZU_BUFFER_POOL_SIZE=2GB`
   - 本机 overlay：compose.local.yaml，通过 .nmemctl-state 与 compose.updater.yaml 一起持久加载
 
-## 已完成
+## 历史变更
+
+以下版本和验证结果按操作时记录。当前运行状态见文首。
+
   - 2026-09-28：已从 0.10.76 升级到 0.10.85，CLI 从 0.10.82 升级到 0.10.88；验证服务 healthy、数据库连接、embedding 未降级、nmem doctor 全部通过。
   - 2026-09-28：nmem 服务继续升级到 0.10.89；Docker/containerd、NetBird、Google Cloud CLI 和 20 项 mise 工具升级完成，服务与连接验证通过。
 
@@ -253,12 +250,10 @@
   - 已删除仓库中的 `dev/dev-machine/terraform/netbird` 配置
 - `Homepage` 相关 Ingress 和 `HOMEPAGE_ALLOWED_HOSTS` 配置已随应用退役删除
 
-## 待完成
+## 按需启用
 
-- [ ] 有自有域名 / Cloudflare zone 后，再评估 `cloudflare-tunnel-ingress-controller`
-- [ ] 为 CLIProxyAPI 执行所需 provider OAuth 登录，例如 Codex、Claude 或 Gemini
-- [ ] 需要开机自启时 enable `cliproxyapi.service`
-
+- 需要从 k3s Ingress 管理公网路由时，再评估 Cloudflare 控制器。
+- 重新启用 CLIProxyAPI 前先恢复安装和配置，核对监听范围和所需 provider 的 OAuth 状态，按需开启自启。
 
 ## 2026-10-18 Mihomo DNS 复发与修复
 

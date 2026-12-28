@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 选择机器分支后运行。check 只读检查连接，plan 生成计划，apply 应用已批准的计划。
+        description: 选择机器分支后运行。check 只读检查连接，plan 生成计划，apply 重新计算计划并立即执行。
         type: choice
         required: true
         default: check

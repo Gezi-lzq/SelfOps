@@ -12,4 +12,4 @@
 
 ## 本机回退
 
-原 Alma 服务和数据保留。需要回退时先执行 `systemctl --user disable --now ovis`，再执行 `systemctl --user enable --now alma-server`。两者共用端口。保留 Herdr Core 和共享 Tunnel 运行。
+原 Alma 服务已禁用，数据保留。旧 unit 的 `ALMA_ALLOWED_ORIGINS` 仍指向已下线域名。回退前先核对允许来源、回环监听、Tunnel 回源、Access 和应用认证。两者共用 23001 端口，确认配置后先停 Ovis 再启动 Alma。验证匿名访问受限、登录和终端连接正常后再切换自启。验证失败时停止 Alma 并恢复 Ovis。保留 Herdr Core 和共享 Tunnel 运行。

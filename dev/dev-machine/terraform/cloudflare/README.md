@@ -1,6 +1,6 @@
 # gezi-dev 的 Cloudflare Named Tunnel
 
-发布 Ducter、Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。Ovis 使用 `ovis.gezi.fyi` 域名和 Access 应用，回源后还需设备配对或令牌。
+共享入口包括 Ovis、Ducter、Mem、Magpie Web 和订阅聚合服务。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。Ovis 使用 `ovis.gezi.fyi` 域名和 Access 应用，回源后还需设备配对或令牌。
 
 | 公网入口 | 本机回源 | 应用认证 |
 | --- | --- | --- |
@@ -27,7 +27,7 @@
 
 1. 先选 `check`。需要仓库 Secrets `CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。运行格式检查、验证和模拟测试，查询活动区域、DNS、Tunnel，列举私有桶的状态前缀。通过仅代表这些读操作成功，未验证写权限。
 2. 配置 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET` 和 `OVIS_ACCESS_EMAIL` 后选择 `plan` 重跑检查并生成计划。脚本从区域查询账户和区域 ID，设置 R2 endpoint。Terraform 使用私有桶 selfops-tfstate，初始化可能创建状态，计划期间会写入并释放锁。限制桶和工作流日志的访问权限。
-3. plan 显示 `No changes` 时结束，不重复 apply。先在 `plan` 模式人工确认计划只含预期变更，再选 `apply` 直接应用（`terraform apply -auto-approve`）。部署后 plan 应无变化。
+3. plan 显示 `No changes` 时结束，不重复 apply。先在 `plan` 模式人工确认计划只含预期变更，核对分支提交未变后再选 `apply`。`terraform apply -auto-approve` 会重新计算计划并立即执行。两次运行之间的代码或远端状态变化可能改变实际操作。部署后 plan 应无变化。
 
 本地验证使用 Terraform 1.13.3，在本目录依次运行 `terraform fmt -check`、`terraform init -backend=false -lockfile=readonly`、`terraform validate`、`terraform test` 和 `bash -n preflight.sh`。模拟测试不连接 Cloudflare。
 
@@ -48,6 +48,6 @@
 
 ## 验收和回退
 
-启动 herdr-web-cloudflared-named.service。用无痕窗口确认 Ovis 跳转 Access，其他应用保持自身登录页，再用对应凭据验证 Mem 读写、Magpie 管理页和沙箱插件。对两个 MCP 路径分别发送 initialize，确认匿名返回 401，携带有效 Bearer Token 返回 200 且能执行 tools/list。不要记录请求头或会话标识。
+启动 herdr-web-cloudflared-named.service。用无痕窗口确认 Ovis 跳转 Access，确认订阅入口缺少 token 时返回 404，其他应用使用各自的认证机制，再用对应凭据验证 Mem 读写、Magpie 管理页和沙箱插件。对两个 MCP 路径分别发送 initialize，确认匿名返回 401，携带有效 Bearer Token 返回 200 且能执行 tools/list。不要记录请求头或会话标识。
 
 需单独关闭 MCP 时，在 Mem 回源规则前恢复匹配 `(?i)^/+(remote-api/+)?mcp(/|$)` 的 `http_status:404` 规则，更新测试，审查计划后应用。紧急停止 Named Tunnel 会同时影响五个域名。
