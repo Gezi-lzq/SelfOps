@@ -25,4 +25,4 @@ mise run agent:scan -- --projects "$PROJECTS"
 mise run agent:plan -- --projects "$PROJECTS"
 ```
 
-确认计划后才运行 `mise run agent:apply -- --projects "$PROJECTS"`。`--force` 会允许删除和覆盖。更新公共缓存用 `mise run agent:update`，更新后重新检查计划。运行时链接和本地凭据不入库。
+确认计划后才运行 `mise run agent:apply -- --projects "$PROJECTS"`。`--force` 仅允许更新或移除本清单创建且身份核验通过的运行时链接。更新公共缓存用 `mise run agent:update`，更新后重新检查计划。运行时链接和本地凭据不入库。

@@ -14,6 +14,7 @@ apply syncs sources and reconciles target directories.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import shutil
@@ -63,6 +64,7 @@ SKILLS_PATH = REGISTRY_DIR / "skills.toml"
 PROJECTS_PATH = REGISTRY_DIR / "projects.toml"
 SCAN_PATH = STATE_DIR / "scan.json"
 PLAN_PATH = STATE_DIR / "plan.json"
+OWNERS = STATE_DIR / "links.json"
 APPLY_LOG_PATH = STATE_DIR / "apply-log.jsonl"
 
 
@@ -341,6 +343,8 @@ def source_sync_action(skill_name: str, skill: dict[str, Any]) -> Action | None:
         return None
 
     if source_type == "local_path":
+        if dest != ROOT / "materialized" / "skills" / skill_name:
+            return Action("config_error", skill=skill_name, reason="invalid materialized path")
         src = Path(source.get("path", "")).expanduser()
         if not src.exists():
             return Action("missing_source", skill=skill_name, path=str(src), source=source, reason="local source path is missing")
@@ -355,6 +359,51 @@ def source_sync_action(skill_name: str, skill: dict[str, Any]) -> Action | None:
         return Action("sync_source", skill=skill_name, path=str(dest), points_to=str(spec), source=source)
 
     return Action("config_error", skill=skill_name, source=source, reason=f"unsupported source type: {source_type}")
+
+
+def read_owners():
+    if not OWNERS.exists():
+        return {}
+    records = json.loads(OWNERS.read_text())
+    if not isinstance(records, dict):
+        fail("invalid link ownership records")
+    return records
+
+
+def identity(path, projects_path):
+    if not path.is_symlink():
+        return None
+    st = path.lstat()
+    return [str(resolve_projects_path(projects_path)), os.readlink(path),
+            st.st_dev, st.st_ino, st.st_ctime_ns]
+
+
+def reconcile_link(action, owners, projects_path):
+    path = Path(action["path"])
+    key = str(path)
+    if path.parent.resolve() != path.parent:
+        raise RuntimeError("skill directory changed")
+    if action["type"] != "remove_path":
+        dest = Path(action["points_to"])
+        if not (dest / "SKILL.md").is_file() or dest.resolve() == path:
+            raise RuntimeError("invalid skill source")
+    if action["type"] != "create_link":
+        # Revalidate after source downloads, before touching any existing link.
+        current = identity(path, projects_path)
+        if not current or owners.get(key) != current:
+            raise RuntimeError("link ownership changed")
+        path.unlink()
+        del owners[key]
+    if action["type"] != "remove_path":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(dest, target_is_directory=True)
+        current = identity(path, projects_path)
+        if not current or current[1] != str(dest):
+            raise RuntimeError("link changed during creation")
+        owners[key] = current
+    with tempfile.NamedTemporaryFile(mode="w", dir=STATE_DIR, delete=False) as tmp:
+        json.dump(owners, tmp, indent=2)
+    os.replace(tmp.name, OWNERS)
 
 
 def plan(projects_path: str | Path | None = None) -> dict[str, Any]:
@@ -385,34 +434,47 @@ def plan(projects_path: str | Path | None = None) -> dict[str, Any]:
         if action is not None:
             actions.append(action)
 
-    for project_name, project in projects_cfg.get("projects", {}).items():
-        for agent in project.get("agents", []):
-            desired_skills = set(desired_tree[project_name]["per_agent"].get(agent, []))
-            target = target_path(project_name, agent)
-            actual_skills = actual["projects"].get(project_name, {}).get("agents", {}).get(agent, {}).get("skills", {})
+    # agents and agy share project paths. Keep every requested skill there.
+    targets = {}
+    for project, entry in desired_tree.items():
+        for agent, names in entry["per_agent"].items():
+            root = target_path(project, agent).resolve()
+            wanted, observed, _, _ = targets.setdefault(root, (set(), set(), project, agent))
+            wanted.update(names)
+            observed.update(actual["projects"][project]["agents"][agent]["skills"])
 
-            for skill_name in sorted(desired_skills):
-                skill = skills_cfg.get("skills", {}).get(skill_name)
+    owners = read_owners()
+    protected = []
+    for root, (wanted, observed, project, agent) in targets.items():
+        for name in sorted(wanted | observed):
+            if not name or name in (".", "..") or Path(name).name != name:
+                fail("invalid skill name")
+            path = root / name
+            key = str(path)
+            info = dict(skill=name, project=project, agent=agent, path=key)
+            if name in wanted:
+                skill = skills_cfg.get("skills", {}).get(name)
                 if skill is None:
                     continue
-                link = target / skill_name
-                dest = skill_dest(skill_name, skill)
-                observed = actual_skills.get(skill_name)
-                if observed is None:
-                    actions.append(Action("create_link", skill=skill_name, project=project_name, agent=agent, path=str(link), points_to=str(dest)))
-                elif observed.get("kind") == "symlink" and observed.get("points_to") != str(dest):
-                    actions.append(Action("update_link", skill=skill_name, project=project_name, agent=agent, path=str(link), points_to=str(dest), reason=f"currently points to {observed.get('points_to')}"))
-                elif observed.get("kind") != "symlink":
-                    actions.append(Action("replace_path", skill=skill_name, project=project_name, agent=agent, path=str(link), points_to=str(dest), reason="target path is not a symlink"))
-
-            for skill_name in sorted(set(actual_skills) - desired_skills):
-                observed = actual_skills[skill_name]
-                actions.append(Action("remove_path", skill=skill_name, project=project_name, agent=agent, path=observed["path"], reason="not in desired skills"))
+                dest = skill_dest(name, skill)
+                info["points_to"] = str(dest)
+                if not path.is_symlink() and not path.exists():
+                    actions.append(Action("create_link", **info))
+                    continue
+                if path.is_symlink() and path.resolve() == dest.resolve():
+                    continue
+            current = identity(path, projects_path)
+            if current and owners.get(key) == current:
+                actions.append(Action("update_link" if name in wanted else "remove_path", **info))
+            else:
+                reason = "unverified symlink" if current else "existing directory or file"
+                protected.append(dict(**info, reason=reason, requested=name in wanted))
 
     result = {
         "planned_at": now_iso(),
         "root": str(ROOT),
         "desired": desired_tree,
+        "protected": protected,
         "summary": summarize(actions),
         "actions": [action.as_dict() for action in actions],
     }
@@ -429,6 +491,8 @@ def summarize(actions: list[Action]) -> dict[str, int]:
 
 
 def copy_tree(src: Path, dest: Path) -> None:
+    if dest.resolve().parent != ROOT / "materialized" / "skills" or dest.is_symlink():
+        raise RuntimeError("local copy outside materialized/skills")
     if src.resolve() == dest.resolve():
         return  # same path, nothing to do
     if dest.exists() or dest.is_symlink():
@@ -462,14 +526,25 @@ def remove_path(path: Path) -> None:
         shutil.rmtree(path)
 
 
-DESTRUCTIVE_ACTIONS = {"remove_path", "replace_path", "update_link"}
+DESTRUCTIVE_ACTIONS = {"remove_path", "update_link"}
 
 
 def apply_plan(force: bool = False, projects_path: str | Path | None = None) -> dict[str, Any]:
+    ensure_state_dir()
+    with (STATE_DIR / "apply.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return apply_locked(force, projects_path)
+
+
+def apply_locked(force, projects_path):
     planned = plan(projects_path=projects_path)
+    owners = read_owners()
     applied: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     warned: list[dict[str, Any]] = []
+
+    if any(a["type"] == "config_error" for a in planned["actions"]):
+        fail("resolve registry errors before applying")
 
     # Batch public syncs by repo
     public_batches: dict[str, list[dict[str, Any]]] = {}
@@ -515,20 +590,9 @@ def apply_plan(force: bool = False, projects_path: str | Path | None = None) -> 
                 applied.append(action)
                 continue
 
-            if action_type in {"create_link", "update_link", "replace_path"}:
-                assert path is not None
-                if path.exists() or path.is_symlink():
-                    remove_path(path)
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.symlink_to(action["points_to"], target_is_directory=True)
+            if action_type in {"create_link", "update_link", "remove_path"}:
+                reconcile_link(action, owners, projects_path)
                 applied.append(action)
-                continue
-
-            if action_type == "remove_path":
-                assert path is not None
-                if path.exists() or path.is_symlink():
-                    remove_path(path)
-                    applied.append(action)
                 continue
 
             skipped.append({**action, "reason": "unknown action"})
@@ -537,6 +601,7 @@ def apply_plan(force: bool = False, projects_path: str | Path | None = None) -> 
 
     result = {
         "applied_at": now_iso(),
+        "protected": planned["protected"],
         "applied": applied,
         "skipped": skipped,
         "warned": warned,
@@ -555,11 +620,10 @@ _HOME = str(Path.home())
 def short_path(p: str) -> str:
     return p.replace(_HOME + "/Dev/", "").replace(_HOME, "~")
 
-ACTION_ORDER = ("create_link", "update_link", "replace_path", "remove_path")
+ACTION_ORDER = ("create_link", "update_link", "remove_path")
 ACTION_STYLE: dict[str, tuple[str, str, Any]] = {
     "create_link":  ("+", "add",     green),
     "update_link":  ("~", "update",  yellow),
-    "replace_path": ("!", "replace", yellow),
     "remove_path":  ("-", "remove",  red),
 }
 
@@ -621,7 +685,16 @@ def _print_project_groups(
                 print(f"  {color(icon)} {color(label)}: {display}")
 
 
+def print_protected(entries):
+    if entries:
+        print(f"Protected: {len(entries)} paths left untouched")
+        for entry in entries:
+            if entry["requested"]:
+                print(f"  blocked: {short_path(entry['path'])} ({entry['reason']})")
+
+
 def print_apply(result: dict[str, Any]) -> None:
+    print_protected(result["protected"])
     applied = result["applied"]
     skipped = result["skipped"]
     warned = result.get("warned", [])
@@ -663,10 +736,11 @@ def print_apply(result: dict[str, Any]) -> None:
 
 
 def print_plan(result: dict[str, Any]) -> None:
+    print_protected(result["protected"])
     actions = result["actions"]
     summary = result["summary"]
     if not actions:
-        print(green("✅ No changes needed — everything is up to date."))
+        print("No executable changes.")
         return
 
     skills_cfg, _ = load_registry()
@@ -717,7 +791,7 @@ def main() -> None:
                           help="Use a specific projects.toml instead of registry/projects.toml")
     apply_cmd = sub.add_parser("apply")
     apply_cmd.add_argument("--force", action="store_true",
-                           help="Execute destructive actions (remove, replace, update)")
+                           help="Allow updating or removing verified SelfOps symlinks")
     apply_cmd.add_argument("--projects", metavar="PATH",
                            help="Use a specific projects.toml instead of registry/projects.toml")
     args = parser.parse_args()
