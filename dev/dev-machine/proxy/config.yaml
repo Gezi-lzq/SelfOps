@@ -1,0 +1,38 @@
+# 订阅聚合服务配置（非敏感，随仓库提交）。
+# 敏感项（订阅 URL、服务 token）在 ~/.config/selfops/proxy/subscription.env，权限 600。
+
+# 节点注入时的命名前缀，避免与基底订阅的节点重名。
+node_prefix: "[赔钱] "
+
+# AI 专用分组：只从第二订阅里，按 include 关键字抽取节点。
+# 这是「手动白名单」，替代 IP 纯净度自动评分（评分是后续阶段）。
+ai_group:
+  name: "🤖 AI 节点"
+  type: select          # select = 手动锁定单一节点；不用 url-test 自动择快
+  include:
+    - "台湾"
+    - "香港HKT"
+
+# prepend 到基底规则最前面的 AI 规则，全部指向 ai_group.name。
+# 每条是 Clash 规则除「代理目标」外的部分：`类型,匹配串`。
+ai_rules:
+  - "DOMAIN-SUFFIX,openai.com"
+  - "DOMAIN-SUFFIX,chatgpt.com"
+  - "DOMAIN-SUFFIX,oaistatic.com"
+  - "DOMAIN-SUFFIX,oaiusercontent.com"
+  - "DOMAIN-SUFFIX,claude.ai"
+  - "DOMAIN-SUFFIX,anthropic.com"
+  - "DOMAIN-SUFFIX,ai.com"
+  - "DOMAIN-SUFFIX,deepmind.com"
+  - "DOMAIN-SUFFIX,perplexity.ai"
+  - "DOMAIN-SUFFIX,grok.com"
+  - "DOMAIN-SUFFIX,x.ai"
+  - "DOMAIN-SUFFIX,mistral.ai"
+  - "DOMAIN-SUFFIX,gemini.google.com"
+  - "DOMAIN-SUFFIX,generativelanguage.googleapis.com"
+  - "DOMAIN-KEYWORD,openai"
+  - "DOMAIN-KEYWORD,chatgpt"
+  - "DOMAIN-KEYWORD,anthropic"
+  - "DOMAIN-KEYWORD,claude"
+  - "DOMAIN-KEYWORD,gemini"
+  - "DOMAIN-KEYWORD,grok"

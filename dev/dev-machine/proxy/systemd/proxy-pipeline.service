@@ -1,0 +1,8 @@
+[Unit]
+Description=Build aggregated proxy subscription
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /home/debian/SelfOps/dev/dev-machine/proxy/pipeline.py

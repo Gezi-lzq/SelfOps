@@ -12,12 +12,12 @@ run "public_services" {
   }
   assert {
     condition = (
-      toset(keys(cloudflare_dns_record.service)) == toset(["ducter", "ovis", "magpie", "mem"]) &&
+      toset(keys(cloudflare_dns_record.service)) == toset(["ducter", "magpie", "mem", "ovis", "proxy"]) &&
       alltrue([for name, r in cloudflare_dns_record.service :
         r.name == "${name}.gezi.fyi" && r.proxied
       ])
     )
-    error_message = "四个服务都必须通过代理并使用独立域名。"
+    error_message = "五个服务都必须通过代理并使用独立域名。"
   }
   assert {
     condition = (
@@ -26,11 +26,12 @@ run "public_services" {
         ["magpie.gezi.fyi", "http://127.0.0.1:8781"],
         ["mem.gezi.fyi", "http://127.0.0.1:14242"],
         ["ovis.gezi.fyi", "http://127.0.0.1:23001"],
+        ["proxy.gezi.fyi", "http://127.0.0.1:8980"],
         [tostring(null), "http_status:404"]
       ] &&
       alltrue([for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress : r.path == null])
     )
-    error_message = "Ovis、Ducter、Mem 与 Magpie 必须按域名回源，包含 Mem MCP，其他域名返回 404。"
+    error_message = "Ovis、Ducter、Mem、Magpie 与 Proxy 必须按域名回源，包含 Mem MCP，其他域名返回 404。"
   }
   assert {
     condition = (
