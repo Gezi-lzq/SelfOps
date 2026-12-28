@@ -26,8 +26,8 @@
 在 Actions → Cloudflare Terraform → Run workflow 选择 `machine/gezi-dev` 分支。工作流需要同时存在于默认分支和机器分支。仅手动触发，使用 GitHub 托管的 Ubuntu runner，仅手动选择 apply 时创建或变更资源，不上传 plan 或 state。
 
 1. 先选 `check`。需要仓库 Secrets `CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。运行格式检查、验证和模拟测试，查询活动区域、DNS、Tunnel，列举私有桶的状态前缀。通过仅代表这些读操作成功，未验证写权限。
-2. 配置 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET` 和 `ALMA_ACCESS_EMAIL` 后选择 `plan` 重跑检查并生成计划。脚本从区域查询账户和区域 ID，设置 R2 endpoint。Terraform 使用私有桶 selfops-tfstate，初始化可能创建状态，计划期间会写入并释放锁。限制桶和工作流日志的访问权限。
-3. plan 显示 `No changes` 时结束，不重复 apply。`bootstrap.sh` 是最小变更守卫，当前只允许新增 `proxy.gezi.fyi` 入口（ingress 追加一条回源 + 新建一条 CNAME）。脚本检查变更前后的域名、路径和回源地址。其他变更需重新审查并调整守卫。部署后 plan 应无变化。
+2. 配置 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET` 和 `OVIS_ACCESS_EMAIL` 后选择 `plan` 重跑检查并生成计划。脚本从区域查询账户和区域 ID，设置 R2 endpoint。Terraform 使用私有桶 selfops-tfstate，初始化可能创建状态，计划期间会写入并释放锁。限制桶和工作流日志的访问权限。
+3. plan 显示 `No changes` 时结束，不重复 apply。先在 `plan` 模式人工确认计划只含预期变更，再选 `apply` 直接应用（`terraform apply -auto-approve`）。部署后 plan 应无变化。
 
 本地验证使用 Terraform 1.13.3，在本目录依次运行 `terraform fmt -check`、`terraform init -backend=false -lockfile=readonly`、`terraform validate`、`terraform test` 和 `bash -n preflight.sh`。模拟测试不连接 Cloudflare。
 
@@ -50,4 +50,4 @@
 
 启动 herdr-web-cloudflared-named.service。用无痕窗口确认 Ovis 跳转 Access，其他应用保持自身登录页，再用对应凭据验证 Mem 读写、Magpie 管理页和沙箱插件。对两个 MCP 路径分别发送 initialize，确认匿名返回 401，携带有效 Bearer Token 返回 200 且能执行 tools/list。不要记录请求头或会话标识。
 
-需单独关闭 MCP 时，在 Mem 回源规则前恢复匹配 `(?i)^/+(remote-api/+)?mcp(/|$)` 的 `http_status:404` 规则，更新测试和部署守卫，审查计划后应用。紧急停止 Named Tunnel 会同时影响五个域名。
+需单独关闭 MCP 时，在 Mem 回源规则前恢复匹配 `(?i)^/+(remote-api/+)?mcp(/|$)` 的 `http_status:404` 规则，更新测试，审查计划后应用。紧急停止 Named Tunnel 会同时影响五个域名。
