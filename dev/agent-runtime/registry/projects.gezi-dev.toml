@@ -17,12 +17,13 @@ scan_dirs = ["/home/debian/work", "/home/debian/SelfOps"]
 # ─────────────────────────────────────────────
 
 [projects."@global"]
-agents = ["claude", "codex", "agents"]
+agents = ["claude", "codex", "agents", "agy"]
 bundles = ["core", "tools", "memory", "paseo", "lark-core", "ponytail", "mattpocock"]
 include = [
   "obelisk",
   "skill-management",
   "dev-machine-management",
+  "automq-observability",
 ]
 exclude = []
 
@@ -41,7 +42,7 @@ exclude = ["skill-creator"]
 # ─────────────────────────────────────────────
 
 [projects."/home/debian/SelfOps"]
-agents = ["claude", "codex", "agents"]
+agents = ["claude", "codex", "agents", "agy"]
 bundles = ["core"]
 include = [
   "skill-management",
@@ -60,7 +61,7 @@ exclude = []
 # ─────────────────────────────────────────────
 
 [projects."/home/debian/lark-env"]
-agents = ["claude", "codex", "agents"]
+agents = ["claude", "codex", "agents", "agy"]
 bundles = ["lark"]
 include = []
 exclude = []

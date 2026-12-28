@@ -87,6 +87,26 @@ class AgentRuntimeProjectsPathTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.agent_runtime.plan(projects_path="projects.toml")
 
+    def test_antigravity_global_and_project_skill_paths(self):
+        self.assertEqual(
+            self.agent_runtime.target_path("@global", "agy"),
+            Path.home() / ".gemini" / "config" / "skills",
+        )
+        self.assertEqual(
+            self.agent_runtime.target_path(str(self.project_root), "agy"),
+            self.project_root / ".agents" / "skills",
+        )
+
+    def test_antigravity_mirrors_shared_agents_override(self):
+        skills = {"bundles": [], "include": ["contrib-workflow"], "exclude": []}
+        project = {"include": ["ignored"], "agent_overrides": {"agents": skills}}
+        self.assertEqual(
+            self.agent_runtime.desired_skills_for_agent(
+                {"skills": {"contrib-workflow": {} }}, project, "agy"
+            ),
+            ["contrib-workflow"],
+        )
+
     def test_invocation_policy_writes_claude_and_codex_metadata(self):
         skill = self.root / "materialized" / "skills" / "contrib-workflow"
         (skill / "SKILL.md").write_text("---\nname: test\n---\n", encoding="utf-8")

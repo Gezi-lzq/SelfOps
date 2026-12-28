@@ -130,9 +130,19 @@ def resolve_repo_path(raw: str) -> Path:
 
 
 def target_path(project: str, agent: str) -> Path:
+    """Return the skill directory read by an agent.
+
+    Antigravity uses Gemini's config tree for user-wide skills and the
+    project-wide .agents convention.
+    """
     if project == "@global":
+        if agent == "agy":
+            return Path.home() / ".gemini" / "config" / "skills"
         return Path.home() / f".{agent}" / "skills"
-    return Path(project).expanduser().resolve() / f".{agent}" / "skills"
+    project_root = Path(project).expanduser().resolve()
+    if agent == "agy":
+        return project_root / ".agents" / "skills"
+    return project_root / f".{agent}" / "skills"
 
 
 def is_skill_entry(path: Path) -> bool:
@@ -141,7 +151,7 @@ def is_skill_entry(path: Path) -> bool:
     return path.is_dir() and (path / "SKILL.md").exists()
 
 
-AGENTS = ("kiro", "claude", "codex", "gemini")
+AGENTS = ("kiro", "claude", "codex", "gemini", "agy")
 
 
 def scan_project(project_name: str, agents: list[str]) -> dict[str, Any]:
@@ -296,6 +306,10 @@ def desired_skills_for_config(skills_cfg: dict[str, Any], cfg: dict[str, Any]) -
 
 def desired_skills_for_agent(skills_cfg: dict[str, Any], project: dict[str, Any], agent: str) -> list[str]:
     override = project.get("agent_overrides", {}).get(agent)
+    # AGY reads a different global directory, but should receive the same
+    # managed skill set that is propagated to the shared .agents target.
+    if override is None and agent == "agy":
+        override = project.get("agent_overrides", {}).get("agents")
     if override is not None:
         return desired_skills_for_config(skills_cfg, override)
     return desired_skills_for_config(skills_cfg, project)

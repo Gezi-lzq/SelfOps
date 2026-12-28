@@ -339,6 +339,11 @@ source = { type = "public", spec = "jackwener/opencli" }
 
 # ── External local skills ──
 
+# ── AutoMQ/automq-codex-plugins ──
+
+[skills.automq-observability]
+source = { type = "public", spec = "AutoMQ/automq-codex-plugins" }
+
 # ── DietrichGebert/ponytail ──
 
 [skills.ponytail]
