@@ -1,5 +1,7 @@
 """pipeline.py 的纯逻辑自测，使用模拟订阅，不访问网络。"""
 import pathlib
+import ssl
+import subprocess
 import sys
 from unittest.mock import patch
 
@@ -36,7 +38,47 @@ def fixture_config():
     }
 
 
+def test_auth_probe():
+    quality = pipeline.quality
+    proxy = (1234, 'local-test')
+    with patch.object(quality.http.client, 'HTTPConnection') as connection, \
+            patch.object(quality.ssl, 'create_default_context') as context:
+        quality.auth_handshake(proxy)
+        client = connection.return_value
+        assert client.set_tunnel.call_args.args == ('auth.openai.com', 443)
+        context.return_value.wrap_socket.assert_called_once_with(client.sock, server_hostname='auth.openai.com')
+        client.request.assert_not_called()
+        client.close.assert_called_once()
+
+    policy = dict(interface='eth0', allowed_countries=['TW'], networks=['Residential', 'Business'], min_score=80)
+    node = {'name': 'candidate'}
+    history = {'candidate': [{'time': int(quality.time.time()),
+                              'ips': {'www.cloudflare.com': 'old', 'chatgpt.com': 'old'}}]}
+    with patch.object(quality, 'auth_handshake') as handshake, \
+            patch.object(quality, 'request', return_value='ip=1.1.1.1\nloc=TW') as trace, \
+            patch.object(quality, 'exits', side_effect=lambda *_: quality.sample(proxy)), \
+            patch.object(quality, 'lookup', return_value=dict(country='TW', network='Business', flags=[], risk=0)):
+        approved, rows = quality.assess([node], policy, history=history)
+        assert approved == [node] and rows[0]['auth_tls'] == '3/3'
+        assert handshake.call_count == 3 and trace.call_count == 2
+        assert all('auth.openai.com' not in call.args[0] for call in trace.call_args_list)
+        assert rows[0]['history']['7']['samples'] == 2
+        for index in range(1, 4):
+            handshake.reset_mock()
+            handshake.side_effect = [None] * (index - 1) + [ssl.SSLEOFError()]
+            approved, rows = quality.assess([node], policy, history=history)
+            assert not approved and rows[0]['reasons'] == [f'auth-tls:{index}:SSLEOFError']
+            assert handshake.call_count == index and len(history['candidate']) == 2
+
+        handshake.side_effect = None
+        trace.side_effect = [trace.return_value, subprocess.CalledProcessError(35, 'curl')]
+        approved, rows = quality.assess([node], policy, history=history)
+        assert not approved and rows[0]['reasons'] == ['trace:chatgpt.com:curl-35']
+        assert len(history['candidate']) == 2
+
+
 def main():
+    test_auth_probe()
     now = 40 * 86400
     records = [{'time': now - age * 86400, 'ips': {'web': 'fixed', 'chatgpt.com': address}}
                for age, address in [(31, 'old'), (8, 'a'), (7, 'b'), (0, 'b')]]

@@ -81,7 +81,8 @@
   - 本机 overlay：compose.local.yaml，通过 .nmemctl-state 与 compose.updater.yaml 一起持久加载
 - 订阅聚合服务：`dev/dev-machine/proxy`（2026-12-28）
   - 用户服务 `proxy-serve.service`（监听 `127.0.0.1:8980`，token 鉴权）与 `proxy-pipeline.timer`（每 6 小时）已 enabled 并运行
-  - 流水线 `pipeline.py`：保留 iKuuu 基底并置顶 AI 规则。2026-12-28 发布评分版，按台湾地区白名单、住宅类型、风险和双站点出口检查筛选 AI 节点，并记录 7/30 天出口指纹历史。当前产物为 46 个日常节点和 1 个合格台湾 AI 节点（台湾 3）。
+  - 流水线 `pipeline.py`：保留 iKuuu 基底并置顶 AI 规则。2026-12-28 发布评分版，按台湾地区白名单、住宅类型、风险和双站点出口检查筛选 AI 节点，并记录 7/30 天出口指纹历史。首次发布包含 46 个日常节点和台湾 3。
+  - 2026-12-28 后续修订：允许 Residential 与 Business，保留 TW、风险和双站点检查。每轮另做三次独立登录域名 TLS 验证。隔离复测三个候选均出现过 TLS 故障，未手动发布或重启。定时刷新仍按既有空组 REJECT 策略执行。
   - 输出 `~/.local/state/proxy/clash.yaml`（600），已通过 `mihomo -t` 校验；订阅地址 `https://proxy.gezi.fyi/<token>/clash.yaml`
   - 敏感项在 `~/.config/selfops/proxy/subscription.env`（600）：`PRIMARY_SUB_URL`、`SECONDARY_SUB_URL`、`SERVE_TOKEN`，不提交仓库
   - 2026-12-28：Cloudflare Terraform（Actions 52239093561）已新增 `proxy.gezi.fyi` CNAME 和 Tunnel 路由，回源 `127.0.0.1:8980`。部署后 plan 无变更。

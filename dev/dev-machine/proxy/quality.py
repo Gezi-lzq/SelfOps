@@ -1,10 +1,13 @@
 """在独立 Mihomo 进程中采样候选出口，按出口风险准入。"""
+import base64
 import hashlib
+import http.client
 import ipaddress
 import json
 import pathlib
 import secrets
 import socket
+import ssl
 import subprocess
 import tempfile
 import time
@@ -21,6 +24,50 @@ def request(url, proxy=None):
         settings = f'proxy = "http://127.0.0.1:{port}"\nproxy-user = "probe:{password}"\nnoproxy = ""\n'
     return subprocess.run(command, input=settings, capture_output=True, text=True,
                           check=True, timeout=12).stdout
+
+
+class ProbeError(RuntimeError):
+    def __init__(self, stage, detail):
+        super().__init__(f'{stage}:{detail}')
+        self.stage = stage
+
+
+def auth_handshake(proxy):
+    """Only CONNECT to the local proxy and verify TLS. Never send HTTP to the origin."""
+    port, password = proxy
+    host = 'auth.openai.com'
+    token = base64.b64encode(f'probe:{password}'.encode()).decode()
+    connection = http.client.HTTPConnection('127.0.0.1', port, timeout=8)
+    connection.set_tunnel(host, 443, headers={'Proxy-Authorization': 'Basic ' + token})
+    try:
+        connection.connect()
+        with ssl.create_default_context().wrap_socket(connection.sock, server_hostname=host):
+            pass
+    finally:
+        connection.close()
+
+
+def sample(proxy):
+    results = {}
+    for index, host in enumerate(('www.cloudflare.com', 'chatgpt.com', None), 1):
+        try:
+            auth_handshake(proxy)
+        except (OSError, http.client.HTTPException) as error:
+            raise ProbeError('auth-tls', f'{index}:{type(error).__name__}') from error
+        if host is None:
+            break
+        try:
+            trace = request(f'https://{host}/cdn-cgi/trace', proxy)
+        except subprocess.CalledProcessError as error:
+            raise ProbeError('trace', f'{host}:curl-{error.returncode}') from error
+        except subprocess.TimeoutExpired as error:
+            raise ProbeError('trace', f'{host}:timeout') from error
+        fields = dict(line.split('=', 1) for line in trace.splitlines() if '=' in line)
+        address = ipaddress.ip_address(fields['ip'])
+        if not address.is_global or address.is_multicast:
+            raise ValueError('invalid exit')
+        results[host] = (str(address), fields['loc'])
+    return results
 
 
 def exits(node, interface):
@@ -49,14 +96,9 @@ def exits(node, interface):
                         time.sleep(.1)
                 else:
                     raise TimeoutError('probe startup')
-                results = {}
-                for host in ('www.cloudflare.com', 'chatgpt.com'):
-                    trace = request(f'https://{host}/cdn-cgi/trace', (port, password))
-                    fields = dict(line.split('=', 1) for line in trace.splitlines() if '=' in line)
-                    address = ipaddress.ip_address(fields['ip'])
-                    if not address.is_global or address.is_multicast or process.poll() is not None:
-                        raise ValueError('invalid exit')
-                    results[host] = (str(address), fields['loc'])
+                results = sample((port, password))
+                if process.poll() is not None:
+                    raise RuntimeError('probe stopped')
                 return results
             finally:
                 process.kill()
@@ -115,13 +157,8 @@ def assess(nodes, policy, previous=None, history=None):
         report.append(row)
         try:
             row['stage'] = 'probe'
-            for attempt in range(2):
-                try:
-                    samples = exits(node, policy['interface'])
-                    break
-                except subprocess.SubprocessError:
-                    if attempt:
-                        raise
+            samples = exits(node, policy['interface'])
+            row['auth_tls'] = '3/3'
             records = history.setdefault(node['name'], [])
             fingerprints = {host: hashlib.sha256(address.encode()).hexdigest()
                             for host, (address, country) in samples.items()}
@@ -151,6 +188,9 @@ def assess(nodes, policy, previous=None, history=None):
             if not reasons:
                 row['accepted'] = True
                 approved.append((node, row))
+        except ProbeError as error:
+            row['stage'] = error.stage
+            row['reasons'] = [str(error)]
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, RuntimeError, StopIteration) as error:
             row['reasons'] = ['unverified:' + type(error).__name__]
     approved.sort(key=lambda pair: priority(pair, previous))

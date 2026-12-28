@@ -8,7 +8,8 @@ node_prefix: "[赔钱] "
 quality:
   interface: eth0
   allowed_countries: [TW]
-  networks: [Residential]
+  # 两类网络均需通过地区、风险和登录域名 TLS 检查。
+  networks: [Residential, Business]
   min_score: 80
 
 ai_group:
