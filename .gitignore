@@ -14,3 +14,7 @@ __pycache__/
 /.agents/
 /.kiro/
 /.claude/
+
+/.gemini/skills/
+/dev/agent-runtime/.claude/skills/
+/skills/*-workspace/iteration-*/
