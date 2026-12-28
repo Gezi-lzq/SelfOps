@@ -10,12 +10,13 @@ scan_dirs = ["~/Dev"]
 # ─────────────────────────────────────────────
 
 [projects."@global"]
-agents = ["kiro", "claude", "codex", "agents"]
+agents = ["kiro", "claude", "codex", "agents", "agy"]
 bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
 include = [
   "obelisk",
   "skill-management",
   "dev-machine-management",
+  "automq-observability",
 ]
 exclude = []
 
@@ -26,6 +27,7 @@ include = [
   "assess-cluster-watermark-and-health",
   "skill-management",
   "dev-machine-management",
+  "automq-observability",
 ]
 exclude = []
 

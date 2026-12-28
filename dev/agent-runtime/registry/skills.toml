@@ -234,6 +234,11 @@ source = { type = "public", spec = "jackwener/opencli" }
 source = { type = "local_path", path = "/Users/gezi/ai-now/skills-active/assess-cluster-watermark-and-health-9fe9a2ca" }
 materialized_path = "materialized/skills/assess-cluster-watermark-and-health"
 
+# ── AutoMQ/automq-codex-plugins ──
+
+[skills.automq-observability]
+source = { type = "public", spec = "AutoMQ/automq-codex-plugins" }
+
 # ── DietrichGebert/ponytail ──
 
 [skills.ponytail]
