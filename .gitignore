@@ -6,8 +6,6 @@ __pycache__/
 /dev/agent-runtime/.agents/
 /dev/agent-runtime/skills-lock.json
 /dev/agent-runtime/materialized/skills/*
-!/dev/agent-runtime/materialized/skills/self-enhancement/
-!/dev/agent-runtime/materialized/skills/telegram-extra/
 !/dev/agent-runtime/materialized/skills/paseo/
 !/dev/agent-runtime/materialized/skills/paseo-advisor/
 !/dev/agent-runtime/materialized/skills/paseo-committee/

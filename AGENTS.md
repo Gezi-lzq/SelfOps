@@ -77,7 +77,6 @@ SelfOps 管理可复现策略、入口脚本、模板和文档；真实 app 拥�
 - `dev/environment/AGENTS.md`：全局依赖、bootstrap、dotfile 入口、本地 app config 边界。
 - `dev/agent-runtime/AGENTS.md`：skills catalog、bundles、project registry、scan/plan/apply。
 - `dev/dev-machine/AGENTS.md`：开发机目标/事实、NetBird 访问、服务与持久状态。
-- `agents/bub/AGENTS.md`：Bub profiles、env 渲染、备份与隔离。
 
 ## 提交与远端同步
 
