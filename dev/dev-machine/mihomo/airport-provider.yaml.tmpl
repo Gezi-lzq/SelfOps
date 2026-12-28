@@ -1,0 +1,129 @@
+port: 7890
+socks-port: 7891
+allow-lan: false
+bind-address: 127.0.0.1
+external-controller: 127.0.0.1:9090
+mode: rule
+profile:
+  store-selected: true
+log-level: info
+unified-delay: true
+find-process-mode: strict
+hosts:
+  time.facebook.com: 17.253.84.125
+  time.android.com: 17.253.84.125
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  enhanced-mode: redir-host
+  nameserver: [10.0.0.1, 1.1.1.1]
+  proxy-server-nameserver: [10.0.0.1, 1.1.1.1]
+tun:
+  enable: true
+  stack: gvisor
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: false
+  dns-hijack: ["any:53"]
+  route-exclude-address: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8]
+
+proxy-providers:
+  airport:
+    type: http
+    url: "__AIRPORT_URL__"
+    path: ./airport.yaml
+    interval: 900
+    header:
+      User-Agent: [clash.meta]
+    proxy: 🌐 日常
+
+proxy-groups:
+  # 首次启动或所选节点被移除时拒绝连接，避免自动改用其他出口。
+  - name: 🤖 AI
+    type: select
+    use: [airport]
+    proxies: [REJECT]
+    # 只列入已验证的住宅出口。06、08 虽标家宽，实测为 Business。
+    filter: '^🇨🇳 台湾 (05|07|09|10|11) 家宽$'
+  # 静态节点会排在订阅节点之前，不在这里添加 DIRECT。
+  - name: 🌐 日常
+    type: fallback
+    use: [airport]
+    filter: "香港"
+    exclude-filter: '0[.]3X'
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+
+rules:
+  # 基础设施直连：Cloudflare Tunnel 走代理会让 T3 Connect 掉线。
+  - DOMAIN-SUFFIX,v2.argotunnel.com,DIRECT
+  - DOMAIN-SUFFIX,argotunnel.com,DIRECT
+  - IP-CIDR,198.41.128.0/17,DIRECT,no-resolve
+  - DOMAIN,relay.paseo.sh,DIRECT
+  - DOMAIN,mcp.box.simular.ai,DIRECT
+  - DOMAIN,api.multica.ai,DIRECT
+  # AI 域名优先于地理分流。
+  - DOMAIN-SUFFIX,openai.com,🤖 AI
+  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI
+  - DOMAIN-SUFFIX,oaistatic.com,🤖 AI
+  - DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI
+  - DOMAIN-SUFFIX,claude.ai,🤖 AI
+  - DOMAIN-SUFFIX,anthropic.com,🤖 AI
+  - DOMAIN-SUFFIX,ai.com,🤖 AI
+  - DOMAIN-SUFFIX,deepmind.com,🤖 AI
+  - DOMAIN-SUFFIX,perplexity.ai,🤖 AI
+  - DOMAIN-SUFFIX,grok.com,🤖 AI
+  - DOMAIN-SUFFIX,x.ai,🤖 AI
+  - DOMAIN-SUFFIX,mistral.ai,🤖 AI
+  - DOMAIN-SUFFIX,gemini.google.com,🤖 AI
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,oaistatsig.com,🤖 AI
+  - DOMAIN-SUFFIX,sora.com,🤖 AI
+  - DOMAIN-SUFFIX,claude.com,🤖 AI
+  - DOMAIN-SUFFIX,claudeusercontent.com,🤖 AI
+  - DOMAIN-SUFFIX,perplexity.com,🤖 AI
+  - DOMAIN-SUFFIX,pplx.ai,🤖 AI
+  - DOMAIN-SUFFIX,cursor-cdn.com,🤖 AI
+  - DOMAIN-SUFFIX,cursor.sh,🤖 AI
+  - DOMAIN-SUFFIX,cursor.com,🤖 AI
+  - DOMAIN-SUFFIX,cursorapi.com,🤖 AI
+  - DOMAIN-SUFFIX,openrouter.ai,🤖 AI
+  - DOMAIN-SUFFIX,githubcopilot.com,🤖 AI
+  - DOMAIN-SUFFIX,grokusercontent.com,🤖 AI
+  - DOMAIN-SUFFIX,grok.x.com,🤖 AI
+  - DOMAIN-SUFFIX,meta.ai,🤖 AI
+  - DOMAIN-SUFFIX,metaaiusercontent.com,🤖 AI
+  - DOMAIN-SUFFIX,antigravity.google,🤖 AI
+  - DOMAIN-SUFFIX,antigravity.google.com,🤖 AI
+  - DOMAIN-SUFFIX,antigravity-unleash.goog,🤖 AI
+  - DOMAIN-SUFFIX,antigravity-pa.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,daily-cloudcode-pa.sandbox.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,aicode.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,businessaicode.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,cloudaicompanion.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,aistudio.google.com,🤖 AI
+  - DOMAIN-SUFFIX,ai.google.dev,🤖 AI
+  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,🤖 AI
+  - DOMAIN-SUFFIX,alkalicore-pa.clients6.google.com,🤖 AI
+  - DOMAIN-SUFFIX,appsgenaiserver-pa.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,appsgenaiserver-pa.clients6.google.com,🤖 AI
+  - DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,🤖 AI
+  - DOMAIN-SUFFIX,notebooklm.google.com,🤖 AI
+  - DOMAIN-SUFFIX,notebooklm.google,🤖 AI
+  - DOMAIN-SUFFIX,labs.google,🤖 AI
+  - DOMAIN-SUFFIX,jules.google,🤖 AI
+  - DOMAIN-SUFFIX,jules.google.com,🤖 AI
+  - DOMAIN-SUFFIX,stitch.withgoogle.com,🤖 AI
+  - DOMAIN-KEYWORD,openai,🤖 AI
+  - DOMAIN-KEYWORD,chatgpt,🤖 AI
+  - DOMAIN-KEYWORD,anthropic,🤖 AI
+  - DOMAIN-KEYWORD,claude,🤖 AI
+  - DOMAIN-KEYWORD,gemini,🤖 AI
+  - DOMAIN-KEYWORD,grok,🤖 AI
+  # 其余：国内和内网直连，剩下走日常。
+  - GEOIP,LAN,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT
+  - MATCH,🌐 日常

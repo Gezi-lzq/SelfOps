@@ -48,7 +48,7 @@
 - 基础开发工具：`git`、`curl`、`build-essential` 等
 - Docker / Compose / Buildx
 - NetBird
-- `mihomo`：目标是读取本地聚合产物并叠加机器网络策略。AI 出口的地区准入和评分只由聚合服务负责，固定台湾，优先保留合格节点，不跨区兜底。
+- `mihomo` 直接从单个机场订阅同步节点，本机维护 TUN、DNS 和分流规则。AI 手动选定已核验的台湾住宅出口。节点失效或被移除时拒绝连接，不自动切换。
 - k3s
 - base CLI：`kubectl`、`helm`、`k9s`、`stern`、`jq`、`yq`、`rg`、`fd`、`fzf`、`tmux`、`gh`
 - lab CLI：`cloudflared`、`sops`、`age`、`restic`、`rclone`
@@ -105,7 +105,7 @@
 - kubectl：后续通过 NetBird IP / DNS 访问 k3s API
 - Named Tunnel 提供 Ducter（`ducter.gezi.fyi`，原生设备配对）、Mem Web、REST、MCP 和 Magpie Web，不接入模型网关。公网 MCP 使用 `https://mem.gezi.fyi/mcp` 或 `https://mem.gezi.fyi/remote-api/mcp/`，通过 Streamable HTTP 连接，以 Mem API key 作为 Bearer Token。上述服务均由应用自身鉴权，不叠加 Cloudflare Access。
 - Ovis 使用 Herdr Core 运行终端。通过同一 Named Tunnel 的 `ovis.gezi.fyi` 使用浏览器，单独启用 Google 单账号 Access 和回源 JWT 校验。
-- 订阅聚合服务（`dev/dev-machine/proxy`）通过 Named Tunnel 暴露 `proxy.gezi.fyi`，回源 `127.0.0.1:8980`，应用自身用 URL 路径 token 鉴权，不叠加 Cloudflare Access。macOS / 手机订阅公网链接，本机读同一份文件。
+- 订阅聚合服务（`dev/dev-machine/proxy`）通过 Named Tunnel 暴露 `proxy.gezi.fyi`，回源 `127.0.0.1:8980`，应用自身用 URL 路径 token 鉴权，不叠加 Cloudflare Access。macOS 和手机可订阅公网链接。本机 Mihomo 独立运行。
 - 现有公网入口由主机上的 Named Tunnel 承载。仅在需要从 k3s Ingress 管理路由时评估 `cloudflare-tunnel-ingress-controller`
 - 不默认把 k3s Pod CIDR / Service CIDR 发布到 NetBird
 

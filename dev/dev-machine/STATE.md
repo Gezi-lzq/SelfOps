@@ -44,11 +44,10 @@
   - 检查脚本：`dev/dev-machine/ducter/check.sh`，校验服务/监听范围/文件权限/唯一配对地址/本地与公网健康检查及匿名拒绝，运行全绿。
 - `caddy` 版本：`v2.11.4`，由 `mise` 管理
 - `cloudflared` 版本：`2026.9.3`，由 `mise` 管理
-- Mihomo：`mihomo.service` 已启用并运行，订阅由 `mihomo-subscription.timer` 每 6 小时检查
-  - 订阅密钥：`/etc/mihomo/subscription.env`，权限 `600`，不提交仓库
-  - 不注入 NetBird 专用规则；NetBird 公网流量由订阅原有规则决定
-  - 订阅仅轮换代理入口域名时，最多每 24 小时应用并重启一次；实质配置变化立即应用
-  - 2026-07-25 验证：NetBird Management、Signal、STUN/TURN 和 Relay TCP/UDP 均命中订阅默认代理策略
+- Mihomo 已启用并运行，使用[本机模板](./mihomo/airport-provider.yaml.tmpl)和原生 HTTP 订阅 `airport`。不读取聚合产物，`mihomo-subscription.timer` 已禁用。
+  - `/etc/mihomo/airport.env` 保存订阅链接。`config.yaml` 含渲染后的链接，`airport.yaml` 缓存节点凭证。三份文件均为 root 所有，权限 `0600`。
+  - 2026-12-28 17:42 UTC 验证，AI 手动选中台湾 05，ChatGPT 出口为 TW，proxycheck 返回 Residential、risk 0。OpenAI、Anthropic、Antigravity 接口均命中台湾 05。日常组走香港 01。隔离测试确认订阅重排不换节点，移除所选节点后回到 `REJECT`。
+  - 原生订阅每 15 分钟尝试刷新。17:42 UTC 手动刷新和 17:46 UTC 定时刷新均收到上游 HTTP 403，仍用预置的 174 个节点。隔离实例用模拟 HTTP 订阅验证，403 时保留缓存，恢复 200 后能更新并保持缓存权限。
 - Cloud storage：`dev/dev-machine/cloud-storage`
   - 当前 provider：个人 Google Drive，rclone remote 为 `gdrive`
   - OAuth scope：`drive.file`，未配置 Shared Drive
@@ -87,7 +86,8 @@
   - 敏感项在 `~/.config/selfops/proxy/subscription.env`（600）：`PRIMARY_SUB_URL`、`SECONDARY_SUB_URL`、`SERVE_TOKEN`，不提交仓库
   - 2026-12-28：Cloudflare Terraform（Actions 52239093561）已新增 `proxy.gezi.fyi` CNAME 和 Tunnel 路由，回源 `127.0.0.1:8980`。部署后 plan 无变更。
   - 无 token 和错误 token 均返回 404。gezi-dev 默认 DNS 已恢复，评分版公网 HTTPS 验证返回 200，与本地产物逐字节一致。
-  - 2026-12-28：Mihomo 已切换到本地聚合模式，systemd 每 15 分钟校验聚合产物；实际 AI 出口为 TW，日常组仍使用原 iKuuu 节点，TUN、NetBird 私网排除和 Cloudflare Tunnel 直连规则均通过验证。切换前配置备份在 `/etc/mihomo/config.yaml.before-aggregate-20261228T064954Z`。
+  - 2026-12-28 旧源的台湾节点因 TLS 握手失败全部被剔除，AI 组只剩 `REJECT`，Codex 报 `workspace routing discovery failed`。本机已退出聚合模式，其他设备的聚合服务继续运行。
+  - 本机切换前的聚合配置备份为 `/etc/mihomo/config.yaml.before-newairport-20261228170924`。启用原生订阅前的单机场快照为 `/etc/mihomo/config.yaml.before-provider-20261228173153`。试用的更新器和单元已移至 `/etc/mihomo/retired-airport-updater-20261228/`。
 
 ## 历史变更
 
