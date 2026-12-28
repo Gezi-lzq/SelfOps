@@ -28,8 +28,36 @@ class TestSync(unittest.TestCase):
         for host in ('codex', 'claude-code', 'pi', 'antigravity'):
             s = replace(self.item, host=host)
             self.assertEqual(s.arguments()[:6], ['t', 'capture', '--from', host, '--session-id', 'id'])
+            self.assertEqual(s.arguments()[-4:-2], ['--space-id', 'default'])
             self.assertEqual(s.key, 'id' if host == 'antigravity' else host + '-id')
             self.assertEqual('--sync' in s.arguments(), host != 'codex')
+
+    @patch('sync.hook_health', return_value='trusted')
+    @patch('sync.discover', return_value=[])
+    @patch('sync.nmem')
+    def test_destination(self, nmem, discover, hooks):
+        target = dict(id='default', kind='personal')
+        other = dict(id='other', kind='personal')
+        for mode, spaces, expected in [
+            ('local', [other, target], 0),
+            ('local', [target], 0),
+            ('local', [other], 1),
+            ('local', [dict(target, kind='shared')], 1),
+            ('local', [target, target], 1),
+            ('remote', [target], 1),
+        ]:
+            with self.subTest(mode=mode, spaces=spaces), redirect_stdout(StringIO()):
+                discover.reset_mock()
+                nmem.side_effect = [dict(status='ok', mode=mode), dict(spaces=spaces)]
+                self.assertEqual(sync.run(self.db, True), expected)
+                self.assertEqual(discover.called, expected == 0)
+
+    @patch('sync.subprocess.run')
+    def test_recovery_space(self, run):
+        run.return_value.returncode = 0
+        sync.check_history(self.item)
+        args = run.call_args.args[0]
+        self.assertEqual(args[args.index('--space-id') + 1], 'default')
 
     @patch('sync.capture', side_effect=[TimeoutError(), 'created', 'appended'])
     def test_retry_change_and_skip(self, capture):
@@ -61,6 +89,9 @@ class TestSync(unittest.TestCase):
             nmem.side_effect = [queued, dict(result, acknowledgments=[dict(ack, **override)])]
             with self.assertRaises(RuntimeError):
                 sync.capture(self.item)
+        nmem.side_effect = [queued, dict(status='failed', last_attempt_reason='codex_replaced_history')]
+        with self.assertRaises(sync.HistoryConflict):
+            sync.capture(self.item)
 
     def test_hook_alert_once_and_recovery(self):
         hook = dict(pluginId='nowledge-mem@nowledge-community', eventName='stop', enabled=True)

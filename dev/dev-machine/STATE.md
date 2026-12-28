@@ -468,3 +468,13 @@
 ## 2026-12-23 T3 Code 会话同步
 
 已启用 [t3-nmem-sync.timer](./t3-nmem-sync/README.md)，每 10 分钟同步到本机个人 Default 空间。四个来源均已验证捕获回执和重复提交。Codex Stop Hook 检查为 trusted。部署时发现 3 个 Codex 会话的当前文件缺少已存历史，已单独标记冲突并保留原记录。
+
+## 2026-12-28 Nowledge Mem 内存与会话同步
+
+- 旧容器中的 `nmem-server` 曾触发容器级 OOM。新容器也曾触及 8 GiB 上限，未发生 OOM。通过 `docker update` 在线提高内存上限，已在 `~/nowledge-mem/community/docker/compose.local.yaml` 持久化 `mem_limit: 12g` 和 `memswap_limit: 16g`（内存与 Swap 合计）。保留 2 GiB Kuzu 缓冲池和原有 system.slice 预算。
+- T3 补偿同步允许多个空间共存。捕获和历史预览显式绑定个人 `default` 空间。目标缺失、类型不符或服务非本地时停止同步。
+
+## 2026-12-28 Codex 多文件补偿同步
+
+- 复核 6 条历史冲突。5 条会话追加 230 条消息，1 条重复请求保留原记录。回读验证 533 条原消息的 ID、正文、角色和时间戳未变。存档与同步进度的修复前备份保存在用户私有目录 `~/.local/state/selfops/t3-nmem-sync/repair-1228/`。
+- 当前部署支持 `nmem t recover` 预览，拒绝执行原子恢复。定时任务通过本机追加接口补齐已验证的后续文本，详见 [补偿同步](./t3-nmem-sync/README.md)。复跑时冲突为 0。

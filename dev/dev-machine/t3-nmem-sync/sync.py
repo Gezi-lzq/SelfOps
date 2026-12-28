@@ -15,6 +15,9 @@ import subprocess
 import sys
 import time
 
+import repair
+from repair import HistoryConflict
+
 HOME = Path.home()
 STATE = HOME / '.local/state/selfops/t3-nmem-sync'
 T3 = HOME / '.t3/userdata'
@@ -39,6 +42,7 @@ class Session:
     updated: str
     project: str
     path: Path | None
+    paths: tuple[Path, ...] = ()
 
     @property
     def key(self):
@@ -47,7 +51,7 @@ class Session:
     def fingerprint(self):
         parts = [self.updated]
         if self.path:
-            paths = [self.path]
+            paths = list(self.paths) or [self.path]
             if self.host == 'antigravity':
                 paths.append(Path(str(self.path) + '-wal'))
             for path in paths:
@@ -67,14 +71,16 @@ class Session:
         else:
             args.extend(['--sync', '--all-projects'])
         target = self.path.parent.parent if self.host == 'antigravity' else self.path
-        return [*args, '--transcript-path', str(target)]
+        return [*args, '--space-id', 'default', '--transcript-path', str(target)]
 
 
-def rollout_index(root, database):
+def rollout_index(root, database, segments=None):
     # Resuming a session can create multiple files with the same native ID.
     paths = {}
     for p in root.glob('*/*/*/rollout-*.jsonl'):
         sid = p.stem.split("_")[0][-36:]
+        if segments is not None:
+            segments.setdefault(sid, []).append(p)
         paths[sid] = None if sid in paths else p
     if database.exists():
         with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
@@ -88,7 +94,8 @@ def rollout_index(root, database):
 
 
 def discover():
-    codex = rollout_index(HOME / '.codex/sessions', HOME / '.codex/state_5.sqlite')
+    segments = {}
+    codex = rollout_index(HOME / '.codex/sessions', HOME / '.codex/state_5.sqlite', segments)
     with closing(sqlite3.connect((T3 / 'statev2.sqlite').as_uri() + '?mode=ro', uri=True)) as db:
         rows = db.execute(QUERY).fetchall()
     sessions = {}
@@ -111,7 +118,10 @@ def discover():
             else:
                 matches = list((T3 / 'providers/antigravity').glob(f'*/antigravity-acp/conversations/{sid}.db'))
             path = matches[0] if len(matches) == 1 else None
-        session = Session(host, sid, updated, project, path)
+        paths = ()
+        if host == 'codex' and path:
+            paths = tuple(p.resolve() for p in sorted(segments[sid]))
+        session = Session(host, sid, updated, project, path, paths)
         sessions.setdefault(session.key, session)
     return sessions.values()
 
@@ -121,15 +131,12 @@ def nmem(*args):
     return json.loads(p.stdout)
 
 
-class HistoryConflict(Exception):
-    pass
-
-
 def check_history(session):
     # Preview only. A resumed rollout may omit previously captured turns.
     if session.host != 'codex' or not session.path:
         return
     check = subprocess.run(['nmem', '--json', 't', 'recover', '--from', 'codex',
+                            '--space-id', 'default',
                             '--session-id', session.sid, '--transcript-path', str(session.path),
                             '-p', session.project or str(HOME)], capture_output=True, timeout=25)
     if check.returncode and b'Stored history has occurrences absent' in check.stderr + check.stdout:
@@ -144,6 +151,8 @@ def capture(session):
         time.sleep(1)
         info = nmem('t', 'capture-status', '--queue-key', result['queue_key'])
         if info.get('status') == 'failed':
+            if info.get('last_attempt_reason') == 'codex_replaced_history':
+                raise HistoryConflict()
             check_history(session)
             raise RuntimeError('capture-failed')
         if info.get('pending_count') or info.get('status') != 'acknowledged':
@@ -216,6 +225,7 @@ def alert(db, name, status, healthy):
 
 def reconcile(db, sessions, dry_run=False):
     db.execute('CREATE TABLE IF NOT EXISTS conflicts(id TEXT PRIMARY KEY, fingerprint TEXT)')
+    db.execute('CREATE TABLE IF NOT EXISTS reviewed_duplicates(id TEXT PRIMARY KEY, digest TEXT)')
     conflicts = dict(db.execute('SELECT id, fingerprint FROM conflicts'))
     before = dict(db.execute('SELECT id, fingerprint FROM checkpoints'))
     first = not db.execute("SELECT 1 FROM health WHERE name='initialized'").fetchone()
@@ -223,7 +233,9 @@ def reconcile(db, sessions, dry_run=False):
     for session in sessions:
         stamp = session.fingerprint()
         old = before.get(session.key)
-        if conflicts.get(session.key) == stamp:
+        # Retry older conflicts once when the matching rules change.
+        conflict_stamp = 'v2:' + stamp if session.paths else stamp
+        if conflicts.get(session.key) == conflict_stamp:
             counts['conflicts'] += 1
             continue
         # Codex may compress old rollouts in place. Disappearance alone is not a new turn.
@@ -236,10 +248,19 @@ def reconcile(db, sessions, dry_run=False):
             continue
         else:
             try:
-                action = capture(session)
+                try:
+                    if session.key in conflicts and session.paths:
+                        raise HistoryConflict()
+                    action = capture(session)
+                except HistoryConflict:
+                    if not session.paths:
+                        raise
+                    review = db.execute('SELECT digest FROM reviewed_duplicates WHERE id=?',
+                                        (session.key,)).fetchone()
+                    action = repair.recover(session, nmem, review[0] if review else None)
             except HistoryConflict:
                 with db:
-                    db.execute('INSERT OR REPLACE INTO conflicts VALUES (?,?)', (session.key, stamp))
+                    db.execute('INSERT OR REPLACE INTO conflicts VALUES (?,?)', (session.key, conflict_stamp))
                 counts['conflicts'] += 1
                 continue
             except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as exc:
@@ -273,7 +294,7 @@ def run(db, dry_run):
         status = nmem('status')
         spaces = nmem('spaces', 'list')['spaces']
         if (status.get('status') != 'ok' or status.get('mode') != 'local'
-                or [(s['id'], s['kind']) for s in spaces] != [('default', 'personal')]):
+                or [s['kind'] for s in spaces if s['id'] == 'default'] != ['personal']):
             raise RuntimeError('destination')
         sessions = discover()
         counts = reconcile(db, sessions, dry_run)
