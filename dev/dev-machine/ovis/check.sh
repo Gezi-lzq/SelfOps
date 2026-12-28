@@ -12,7 +12,7 @@ for unit in herdr-core herdr-web-cloudflared-named; do
 done
 [[ $(ss -H -lnt "sport = :$port" | awk '{print $4}') == 127.0.0.1:$port ]]
 url=http://127.0.0.1:$port
-domain=alma.gezi.fyi
+domain=ovis.gezi.fyi
 key="$HOME/.config/selfops/ovis.env"
 [[ $(stat -c %a "$key") == 600 ]]
 local_request() {

@@ -1,10 +1,10 @@
 # gezi-dev 的 Cloudflare Named Tunnel
 
-发布 Ducter、Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。Ovis 沿用原 Alma 域名和 Access 应用，回源后还需设备配对或令牌。
+发布 Ducter、Mem Web、REST、MCP 和 Magpie Web。Named Tunnel 回源到各服务的本地边界。Nowledge Mem 使用本机端口，Magpie 使用专用 Caddy 反代端口，避免公网 Tunnel 直接触达 Magpie。Ovis 使用 `ovis.gezi.fyi` 域名和 Access 应用，回源后还需设备配对或令牌。
 
 | 公网入口 | 本机回源 | 应用认证 |
 | --- | --- | --- |
-| https://alma.gezi.fyi/ | 127.0.0.1:23001 | Google 单账号 Access，Tunnel 校验 JWT，Ovis 设备认证 |
+| https://ovis.gezi.fyi/ | 127.0.0.1:23001 | Google 单账号 Access，Tunnel 校验 JWT，Ovis 设备认证 |
 | https://ducter.gezi.fyi/ | 127.0.0.1:7777 | Ducter 设备配对 |
 | https://mem.gezi.fyi/app/ | 127.0.0.1:14242 | Mem API key |
 | https://mem.gezi.fyi/mcp 和 /remote-api/mcp/ | 127.0.0.1:14242 | Bearer Token（Mem API key） |
@@ -16,7 +16,7 @@
 
 ## Terraform 管理范围
 
-`main.tf` 管理 8 个资源。一个远程管理的 `gezi-dev` Tunnel、一份 ingress 配置、Google 身份提供方、Alma Access 应用、四条指向同一 `<tunnel-id>.cfargotunnel.com` 的代理 CNAME。按域名转发所有路径，最后一条规则对未匹配的域名返回 404。状态保存在 R2，服务进程和配对地址由开发机管理。
+`main.tf` 管理 8 个资源。一个远程管理的 `gezi-dev` Tunnel、一份 ingress 配置、Google 身份提供方、Ovis Access 应用、四条指向同一 `<tunnel-id>.cfargotunnel.com` 的代理 CNAME。按域名转发所有路径，最后一条规则对未匹配的域名返回 404。状态保存在 R2，服务进程和配对地址由开发机管理。
 
 按 [Cloudflare Tunnel 的 DNS 文档](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/dns/) 保留 `proxied = true`。[Ducter 安装文档](https://github.com/wey-gu/ducter/blob/v0.1.297/docs/install.md#L296-L327) 的 DNS only 要求适用于 A 记录直指服务器、由 Caddy 终止 TLS 的方案。本机复用现有 Tunnel，由 Cloudflare 终止 TLS 并[转发 WebSocket](https://developers.cloudflare.com/network/websockets/)。保持 7777 只监听回环地址，无需运行 `ducter domain` 或另建 Tunnel。
 
@@ -26,7 +26,7 @@
 
 1. 先选 `check`。需要仓库 Secrets `CLOUDFLARE_API_TOKEN`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。运行格式检查、验证和模拟测试，查询活动区域、DNS、Tunnel，列举私有桶的状态前缀。通过仅代表这些读操作成功，未验证写权限。
 2. 配置 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET` 和 `ALMA_ACCESS_EMAIL` 后选择 `plan` 重跑检查并生成计划。脚本从区域查询账户和区域 ID，设置 R2 endpoint。Terraform 使用私有桶 selfops-tfstate，初始化可能创建状态，计划期间会写入并释放锁。限制桶和工作流日志的访问权限。
-3. plan 显示 `No changes` 时结束，不重复 apply。`bootstrap.sh` 是一次性迁移守卫，只允许新增 Alma 的代理 CNAME、Google 身份提供方和 Access 应用 并原地更新 Tunnel 配置。脚本检查变更前后的域名、路径和回源地址。其他变更需重新审查并调整守卫。部署后 plan 应无变化。
+3. plan 显示 `No changes` 时结束，不重复 apply。`bootstrap.sh` 是一次性迁移守卫，只允许 Ovis 入口在 `alma.gezi.fyi` 与 `ovis.gezi.fyi` 之间原地更名，保留单账号策略、JWT 校验和 Tunnel 回源。脚本检查变更前后的域名、路径和回源地址。其他变更需重新审查并调整守卫。部署后 plan 应无变化。
 
 本地验证使用 Terraform 1.13.3，在本目录依次运行 `terraform fmt -check`、`terraform init -backend=false -lockfile=readonly`、`terraform validate`、`terraform test` 和 `bash -n preflight.sh`。模拟测试不连接 Cloudflare。
 

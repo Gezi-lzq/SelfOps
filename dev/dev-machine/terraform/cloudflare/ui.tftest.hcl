@@ -12,7 +12,7 @@ run "public_services" {
   }
   assert {
     condition = (
-      toset(keys(cloudflare_dns_record.service)) == toset(["ducter", "alma", "magpie", "mem"]) &&
+      toset(keys(cloudflare_dns_record.service)) == toset(["ducter", "ovis", "magpie", "mem"]) &&
       alltrue([for name, r in cloudflare_dns_record.service :
         r.name == "${name}.gezi.fyi" && r.proxied
       ])
@@ -22,26 +22,26 @@ run "public_services" {
   assert {
     condition = (
       [for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress : [r.hostname, r.service]] == [
-        ["alma.gezi.fyi", "http://127.0.0.1:23001"],
         ["ducter.gezi.fyi", "http://127.0.0.1:7777"],
         ["magpie.gezi.fyi", "http://127.0.0.1:8781"],
         ["mem.gezi.fyi", "http://127.0.0.1:14242"],
+        ["ovis.gezi.fyi", "http://127.0.0.1:23001"],
         [tostring(null), "http_status:404"]
       ] &&
       alltrue([for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress : r.path == null])
     )
-    error_message = "Alma、Ducter、Mem 与 Magpie 必须按域名回源，包含 Mem MCP，其他域名返回 404。"
+    error_message = "Ovis、Ducter、Mem 与 Magpie 必须按域名回源，包含 Mem MCP，其他域名返回 404。"
   }
   assert {
     condition = (
-      cloudflare_zero_trust_access_application.alma.domain == "alma.gezi.fyi" &&
-      length(cloudflare_zero_trust_access_application.alma.policies) == 1 &&
-      cloudflare_zero_trust_access_application.alma.policies[0].decision == "allow" &&
-      one(cloudflare_zero_trust_access_application.alma.policies[0].include).email.email == var.access_allowed_email &&
+      cloudflare_zero_trust_access_application.ovis.domain == "ovis.gezi.fyi" &&
+      length(cloudflare_zero_trust_access_application.ovis.policies) == 1 &&
+      cloudflare_zero_trust_access_application.ovis.policies[0].decision == "allow" &&
+      one(cloudflare_zero_trust_access_application.ovis.policies[0].include).email.email == var.access_allowed_email &&
       alltrue([for r in cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress :
-        r.hostname == "alma.gezi.fyi" ? r.origin_request.access.required && r.origin_request.access.team_name == "gezi-lab" : try(r.origin_request.access, null) == null
+        r.hostname == "ovis.gezi.fyi" ? r.origin_request.access.required && r.origin_request.access.team_name == "gezi-lab" : try(r.origin_request.access, null) == null
       ])
     )
-    error_message = "只有 Alma 使用 Access，限指定账号。"
+    error_message = "只有 Ovis 使用 Access，限指定账号。"
   }
 }
