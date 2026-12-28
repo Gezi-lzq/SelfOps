@@ -9,7 +9,6 @@
 | 初始化机器、维护全局工具 | [开发环境](./dev/environment/README.md) |
 | 查看机器目标、服务和验证方式 | [开发机索引](./dev/dev-machine/README.md) · [目标](./dev/dev-machine/PLAN.md) · [现状](./dev/dev-machine/STATE.md) |
 | 管理技能来源、分组与项目映射 | [Agent Runtime](./dev/agent-runtime/README.md) · [自有技能](./skills/) |
-| 管理 GitHub Actions runner | [Runners](./infra/runners/README.md) |
 | 运行 Prometheus 和 Grafana | [可观测性](./infra/observability/README.md) |
 
 ## 初始化与检查
