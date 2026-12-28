@@ -479,3 +479,10 @@
 
 - 复核 6 条历史冲突。5 条会话追加 230 条消息，1 条重复请求保留原记录。回读验证 533 条原消息的 ID、正文、角色和时间戳未变。存档与同步进度的修复前备份保存在用户私有目录 `~/.local/state/selfops/t3-nmem-sync/repair-1228/`。
 - 当前部署支持 `nmem t recover` 预览，拒绝执行原子恢复。定时任务通过本机追加接口补齐已验证的后续文本，详见 [补偿同步](./t3-nmem-sync/README.md)。复跑时冲突为 0。
+
+## 2026-12-28 Magpie 分组和客户端模型
+
+- Magpie 0.1.7906 保留 5 个同模型组。GPT-6.3 Astra、GPT-6.2 Sol、GPT-6 Luna 走 Codex，DeepSeek V4 Pro 0813、V4.1 Flash 走 `automq-gpt`。每组当前只有一个有效供应商，无跨供应商故障切换。保留现有组 ID，移除已禁用的 `group/group`。
+- `group/openrouter-free` 保留 4 个成员，按原顺序切换，上下文取最小值。6 组均用 `listed=no` 隐藏重复成员。未入组的模型仍可直选。用 `magpie groups` 核对成员，用 `magpie models pi` 核对可见入口。
+- Ducter 的 Pi 使用 `magpie/auto/deepseek-v4.1-flash`。Pi 和 Dim 默认使用 `auto/gpt-6.2-sol`。Nowledge Mem 和 Claude Code 保留原有组引用。Magpie 用量记录中的 `group/auto-…` 可对应模型列表中的 `auto/…`。
+- 更新分组后运行 [refresh-models](./dim/refresh-models)，从网关刷新 Pi、Dim 和 T3 Dim 的模型目录。核对三个目录与 `/v1/models` 的 ID 一致。本次共 13 项。
