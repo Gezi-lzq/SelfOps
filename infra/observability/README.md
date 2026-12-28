@@ -1,6 +1,6 @@
 # Observability Stack
 
-WSL2 可观测基础设施：node_exporter + VictoriaMetrics + VictoriaLogs + Grafana
+可观测组件：node_exporter + VictoriaMetrics + VictoriaLogs + Grafana
 
 ## 架构
 
@@ -74,36 +74,31 @@ mise run obs:logs     # 查看日志
 mise run obs:expose   # Cloudflare quick tunnel 暴露 Grafana
 ```
 
-> **前置条件**：`~/.bashrc` 中需要在 `[ -z "$PS1" ] && return` 之前添加
-> `export PATH="$HOME/.local/bin:$PATH"`，确保非交互式 shell 能找到 mise 二进制。
-
 ## 首次部署
 
+从仓库根目录进入组件目录。确认允许 Grafana 监听所有接口的 3000 端口后再启动。
+
 ```bash
+cd infra/observability
+
 # 1. 创建数据目录
 mkdir -p ~/.observability/{victoria-metrics,victoria-logs,grafana}
 
 # 2. 修复 Grafana 数据目录权限（容器内 UID 472）
 sudo chown -R 472:472 ~/.observability/grafana
 
-# 3. 创建 .env 文件
-echo 'GF_ADMIN_PASSWORD=<your-password>' > .env
+# 3. 在 .env 中设置非空的 GF_ADMIN_PASSWORD，保留已有配置
+(umask 077 && touch .env)
+chmod 600 .env
+${EDITOR:-vi} .env
+docker compose config -q
 
 # 4. 启动
 docker compose up -d
 
-# 5.（可选）通过 Cloudflare quick tunnel 暴露
-cloudflared tunnel --url http://localhost:3000
+docker compose ps
 ```
 
 ## 外部访问
 
-通过 Cloudflare quick tunnel 暴露 Grafana：
-
-```bash
-mise run obs:expose
-# 或直接
-cloudflared tunnel --url http://localhost:3000
-```
-
-Quick tunnel 域名是临时的，每次重启会变。进程需要保持前台运行。
+临时公网访问需单独确认。确认 Grafana 登录保护有效后，从仓库根目录运行 `mise run obs:expose`。Quick Tunnel 的域名在重启后变化，结束进程即可关闭临时入口。
