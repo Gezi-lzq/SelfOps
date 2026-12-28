@@ -9,6 +9,10 @@ SELFOPS_AGENT_RUNTIME_ROOT = "{{ config_root }}"
 SELFOPS_AGENT_RUNTIME_REGISTRY = "{{ config_root }}/registry"
 SELFOPS_AGENT_RUNTIME_STATE = "{{ config_root }}/.state"
 
+[tasks.test]
+description = "Run agent-runtime unit tests"
+run = "python -m unittest discover -s tests"
+
 [tasks."agent:scan"]
 description = "Scan actual agent skill directories"
 run = "python scripts/agent_runtime.py scan"

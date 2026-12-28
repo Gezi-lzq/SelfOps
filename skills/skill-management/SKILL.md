@@ -19,24 +19,15 @@ Do not manually edit runtime directories as source of truth. Change registry/sou
 
 ## Core Commands
 
-Run from `/Users/gezi/Dev/SelfOps/dev/agent-runtime`:
+Run from the SelfOps repository root. Replace `<name>` with the current machine name and verify the file exists. Use the default registry only if it matches this host.
 
 ```bash
-mise run agent:scan
-mise run agent:plan
-mise run agent:apply
-mise run agent:apply -- --force
-mise run agent:update
+PROJECTS="$PWD/dev/agent-runtime/registry/projects.<name>.toml"
+mise run agent:scan -- --projects "$PROJECTS"
+mise run agent:plan -- --projects "$PROJECTS"
 ```
 
-From another working directory, use:
-
-```bash
-mise -C /Users/gezi/Dev/SelfOps/dev/agent-runtime run agent:scan
-mise -C /Users/gezi/Dev/SelfOps/dev/agent-runtime run agent:plan
-mise -C /Users/gezi/Dev/SelfOps/dev/agent-runtime run agent:apply
-mise -C /Users/gezi/Dev/SelfOps/dev/agent-runtime run agent:update
-```
+Pass the same `--projects` argument to `agent:apply` after reviewing the plan. Paths under `registry/` and `materialized/` below are relative to `dev/agent-runtime/`.
 
 Use `scan` for observation, `plan` before changing runtime state, `apply` for non-destructive reconciliation, and `apply --force` only after inspecting intended destructive actions.
 
@@ -82,13 +73,13 @@ Prefer tracking upstream latest for general public skills. For release-sensitive
 First refresh the public cache:
 
 ```bash
-mise -C /Users/gezi/Dev/SelfOps/dev/agent-runtime run agent:update
+mise run agent:update
 ```
 
 Then inspect convergence:
 
 ```bash
-mise -C /Users/gezi/Dev/SelfOps/dev/agent-runtime run agent:plan
+mise run agent:plan -- --projects "$PROJECTS"
 ```
 
 Evaluate update failures by layer:

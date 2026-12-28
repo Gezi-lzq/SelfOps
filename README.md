@@ -1,50 +1,30 @@
 # SelfOps
 
-个人自动化运维工具集
+用 Git 管理开发环境、Agent 技能分发和服务部署。`main` 维护公共入口与模板，`machine/<name>` 记录机器配置和运行事实。先用 `git status --short --branch` 确认分支，再按 [AGENTS.md](./AGENTS.md) 和对应目录的规则操作。
 
-## 快速开始
+## 从哪里开始
 
-本仓库使用 `mise` 管理本地运行环境和任务：
+| 任务 | 入口 |
+| --- | --- |
+| 初始化机器、维护全局工具 | [开发环境](./dev/environment/README.md) |
+| 查看机器目标、服务和验证方式 | [开发机索引](./dev/dev-machine/README.md) · [目标](./dev/dev-machine/PLAN.md) · [现状](./dev/dev-machine/STATE.md) |
+| 管理技能来源、分组与项目映射 | [Agent Runtime](./dev/agent-runtime/README.md) · [自有技能](./skills/) |
+| 部署和备份 Bub | [Bub](./agents/bub/README.md) |
+| 管理 GitHub Actions runner | [Runners](./infra/runners/README.md) |
+| 运行 Prometheus 和 Grafana | [可观测性](./infra/observability/README.md) |
 
-```bash
-mise trust && mise install
-```
+## 初始化与检查
 
-如果目标是新机器初始化全局开发环境，先安装 `mise`，然后执行：
+安装 `mise` 后，在仓库根目录审阅并信任项目配置，运行 `mise install` 和 `mise run doctor`。需要接管全局配置时，按[初始化说明](./dev/environment/README.md)选择 shell 并检查已有配置。
 
-```bash
-bash dev/environment/bootstrap.sh --activate-zsh
-```
+## 检查技能分发
 
-这会把仓库里的全局 `mise` 配置链接到 `~/.config/mise/config.toml`，
-按 `dev/environment/config.toml` 安装全局工具，并把 `mise activate zsh`
-追加到 `~/.zshrc`。
-
-如果要把你的全局 `mise` 配置也纳入这个仓库维护，可以把仓库内的
-[`./dev/environment/config.toml`](./dev/environment/config.toml) 链接到
-`~/.config/mise/config.toml`：
+在机器分支选择对应的项目清单，把 `<name>` 替换为机器名。清单中的路径必须适用于当前机器。
 
 ```bash
-mkdir -p ~/.config/mise
-ln -sfn "$PWD/dev/environment/config.toml" ~/.config/mise/config.toml
+PROJECTS="$PWD/dev/agent-runtime/registry/projects.<name>.toml"
+mise run agent:scan -- --projects "$PROJECTS"
+mise run agent:plan -- --projects "$PROJECTS"
 ```
 
-## 模块
-
-| 模块 | 说明 | 文档 |
-|------|------|------|
-| [Environment](./dev/environment/) | 管理本机全局开发环境依赖与 `mise` 配置 | [README](./dev/environment/README.md) |
-| [Agent Runtime](./dev/agent-runtime/) | 以 Git 声明式管理本机 agent skills 分发 | [README](./dev/agent-runtime/README.md) |
-| [Runners](./infra/runners/) | 声明式管理 self-hosted GitHub Actions runner | [README](./infra/runners/README.md) |
-| [Bub Agents](./agents/bub/) | Bub agent 声明式部署与 profile 隔离运行 | — |
-
-### Agent Runtime 常用命令
-
-```bash
-mise run agent:scan                # 查看当前实际状态
-mise run agent:scan -- --discover  # 发现 ~/Dev 下未注册项目
-mise run agent:plan                # 生成变更计划（只读）
-mise run agent:apply               # 执行计划（destructive 操作需 --force）
-mise run agent:apply -- --force    # 执行计划（含删除和覆盖）
-mise run agent:update              # 更新 public skills 到最新版本
-```
+确认计划后才运行 `mise run agent:apply -- --projects "$PROJECTS"`。`--force` 会允许删除和覆盖。更新公共缓存用 `mise run agent:update`，更新后重新检查计划。运行时链接和本地凭据不入库。
