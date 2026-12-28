@@ -5,4 +5,5 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+Environment=MIHOMO_AGGREGATE=1
 ExecStart=/usr/local/sbin/update-mihomo-subscription

@@ -4,15 +4,52 @@ set -euo pipefail
 env_file="${MIHOMO_SUBSCRIPTION_ENV:-/etc/mihomo/subscription.env}"
 config_file="${MIHOMO_CONFIG:-/etc/mihomo/config.yaml}"
 
-if [[ ! -r "$env_file" ]]; then
+if [[ ${1:-} == --status ]]; then
+  exec /usr/bin/python3 -I - "$config_file" <<'STATUS'
+import datetime as dt
+import json, re, sys, urllib.request, yaml
+
+with open(sys.argv[1]) as f:
+    config = yaml.safe_load(f)
+req = urllib.request.Request('http://127.0.0.1:9090/proxies')
+if config.get('secret'):
+    req.add_header('Authorization', 'Bearer ' + str(config['secret']))
+with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5) as r:
+    proxies = json.load(r)['proxies']
+group = proxies['🔰 选择节点']
+probe = next(g['url'] for g in config['proxy-groups'] if g['name'] == '🔰 选择节点')
+counts = {key: [0, 0, 0] for key in ('主源付费', '备用', '主源免费')}
+now = dt.datetime.now(dt.timezone.utc)
+for name in group['all']:
+    if name == 'DIRECT':
+        continue
+    tier = '备用' if name.startswith('[备用] ') else ('主源免费' if re.search('免费|free', name, re.I) else '主源付费')
+    result = proxies[name].get('extra', {}).get(probe, {})
+    history = result.get('history', [])
+    counts[tier][1] += 1
+    if not history or not 0 <= (now - dt.datetime.fromisoformat(history[-1]['time'])).total_seconds() <= 180:
+        counts[tier][2] += 1
+    elif result['alive'] and history[-1]['delay'] > 0:
+        counts[tier][0] += 1
+print(group['type'], json.dumps(group['now'], ensure_ascii=False))
+for tier, (alive, total, unknown) in counts.items():
+    print(f'{tier}: {alive}/{total} 探测成功，{unknown} 未知')
+STATUS
+fi
+[[ $# == 0 || ( $# == 1 && $1 == --check ) ]] || exit 2
+
+if [[ ${MIHOMO_AGGREGATE:-0} == 1 ]]; then
+  export MIHOMO_SUBSCRIPTION_URL=local
+  unset MIHOMO_BACKUP_URL
+elif [[ ! -r "$env_file" ]]; then
   echo "Missing readable subscription environment: $env_file" >&2
   exit 1
+else
+  set -a
+  # shellcheck disable=SC1090
+  source "$env_file"
+  set +a
 fi
-
-set -a
-# shellcheck disable=SC1090
-source "$env_file"
-set +a
 
 : "${MIHOMO_SUBSCRIPTION_URL:?Set MIHOMO_SUBSCRIPTION_URL in $env_file}"
 
@@ -23,17 +60,111 @@ tmp="$(mktemp)"
 backup=""
 trap 'rm -f "$tmp" "$backup"' EXIT
 
-curl -fsSL --connect-timeout 15 --max-time 90 "$MIHOMO_SUBSCRIPTION_URL" -o "$tmp"
-
-python3 - "$tmp" <<'PY'
-import sys
+/usr/bin/python3 -I - "$tmp" "${config_file}.last-known-good" <<'PY'
+import os, re, subprocess, sys
+from pathlib import Path
 import yaml
 
-path = sys.argv[1]
-with open(path, "r", encoding="utf-8", errors="replace") as f:
-    data = yaml.safe_load(f)
-if not isinstance(data, dict):
-    raise SystemExit("subscription is not a YAML mapping")
+path, cache = map(Path, sys.argv[1:])
+prefix = '[备用] '
+main = '🔰 选择节点'
+previous = yaml.safe_load(cache.read_bytes()) if cache.exists() else {}
+primary_url = os.environ.pop('MIHOMO_SUBSCRIPTION_URL')
+backup_url = os.environ.pop('MIHOMO_BACKUP_URL', '')
+
+def validate(config):
+    path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False))
+    subprocess.run(['/usr/local/bin/mihomo', '-t', '-d', '/etc/mihomo', '-f', path],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=30)
+
+def fetch(url, backup=False):
+    if url == 'local' and os.environ.get('MIHOMO_AGGREGATE') == '1':
+        result = subprocess.run(['/usr/sbin/runuser', '-u', 'debian', '--', '/usr/bin/head',
+                                 '-c', '8388609', '/home/debian/.local/state/proxy/clash.yaml'],
+                                capture_output=True, timeout=10, check=True)
+        if len(result.stdout) > 8388608:
+            raise ValueError('aggregate too large')
+        config = yaml.safe_load(result.stdout)
+        allowed = set('name type server port cipher password uuid udp tls network ws-opts reality-opts '
+                      'serverName servername sni client-fingerprint fingerprint flow skip-cert-verify ports mport alterId'.split())
+        if any(node['type'] not in ('ss', 'vmess', 'vless', 'hysteria2') or node.keys() - allowed
+               for node in config['proxies']):
+            raise ValueError('unexpected aggregate node')
+        if any(group.keys() - {'name', 'type', 'proxies'} for group in config['proxy-groups']):
+            raise ValueError('unexpected aggregate group')
+        if not any(group['name'] == '🤖 AI 节点' and group['type'] == 'select' and group['proxies']
+                   for group in config['proxy-groups']):
+            raise ValueError('missing AI group')
+        return config
+    if not url.startswith('https://') or re.search(r'[\s"\\]', url):
+        raise ValueError('invalid subscription URL')
+    cmd = ['curl', '-qfsSL', '--proto', '=https', '--globoff', '--connect-timeout', '15',
+           '--max-time', '90', '--max-filesize', '8388608', '-K', '-']
+    if backup:
+        cmd += ['-A', 'clash.meta']
+    result = subprocess.run(cmd, input=f'url = "{url}"\n'.encode(), capture_output=True, check=True)
+    config = yaml.safe_load(result.stdout)
+    if not isinstance(config, dict) or not isinstance(config.get('proxies'), list):
+        raise ValueError('missing proxies')
+    return config
+
+def primary(config):
+    # Only the primary supplies policy. Reserve one namespace for cached backup nodes.
+    allowed = {'port', 'socks-port', 'allow-lan', 'mode', 'log-level', 'external-controller',
+               'unified-delay', 'hosts', 'proxies', 'proxy-groups', 'rules', 'secret',
+               'bind-address', 'find-process-mode', 'dns', 'tun'}
+    if config.keys() - allowed or config.get('port') != 7890 or config.get('socks-port') != 7891:
+        raise ValueError('unexpected primary settings')
+    names = {p['name'] for p in config['proxies']}
+    groups = {g['name']: g for g in config['proxy-groups']}
+    if not isinstance(groups[main]['proxies'], list) or any(n.startswith(prefix) for n in names | groups.keys()):
+        raise ValueError('invalid primary group')
+    if not names.intersection(groups[main]['proxies']):
+        raise ValueError('invalid primary candidates')
+    if not config.get('rules') or config.get('mode', '').lower() != 'rule':
+        raise ValueError('missing routing policy')
+    validate(config)
+    return config
+
+def secondary(config):
+    nodes = []
+    # Do not accept listeners, dialer chains, local certificate paths or routing from the backup.
+    allowed = set('name type server port cipher password uuid udp tls network ws-opts reality-opts '
+                  'serverName servername sni client-fingerprint fingerprint flow skip-cert-verify ports mport'.split())
+    for node in config['proxies']:
+        name = node['name'].strip()
+        if not name or re.search('剩余流量|套餐到期|流量重置|官网地址', name):
+            continue
+        if node['type'] not in ('vless', 'hysteria2', 'ss') or node.keys() - allowed:
+            raise ValueError('unexpected backup node')
+        nodes.append(dict(node, name=prefix + name))
+    if not nodes:
+        raise ValueError('no backup nodes')
+    nodes.sort(key=lambda n: n['name'])
+    validate({'proxies': nodes})
+    return nodes
+
+errors = (ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError, subprocess.SubprocessError)
+try:
+    data = primary(fetch(primary_url))
+except errors as exc:
+    if primary_url == 'local':
+        raise SystemExit(f'Invalid aggregate ({type(exc).__name__}); keeping running configuration') from None
+    if not previous:
+        raise SystemExit('Primary unavailable and no validated cache') from None
+    print(f'Primary: using last-known-good ({type(exc).__name__})', file=sys.stderr)
+    data = previous.copy()
+    data['proxies'] = [p for p in previous['proxies'] if not p['name'].startswith(prefix)]
+
+standby = []
+if backup_url:
+    try:
+        standby = secondary(fetch(backup_url, backup=True))
+    except errors as exc:
+        standby = [p for p in previous.get('proxies', []) if p['name'].startswith(prefix)]
+        if not standby:
+            raise SystemExit('Backup unavailable and no validated cache') from None
+        print(f'Backup: using last-known-good ({type(exc).__name__})', file=sys.stderr)
 
 data["allow-lan"] = False
 data["bind-address"] = "127.0.0.1"
@@ -41,6 +172,7 @@ data["external-controller"] = "127.0.0.1:9090"
 data.setdefault("log-level", "info")
 data["find-process-mode"] = "strict"
 # TUN DNS interception requires an enabled resolver, independent of subscription.
+policies = data.get('dns', {}).get('nameserver-policy', {})
 data["dns"] = {
     "enable": True,
     "listen": "127.0.0.1:1053",
@@ -48,6 +180,9 @@ data["dns"] = {
     "nameserver": ["10.0.0.1", "1.1.1.1"],
     "proxy-server-nameserver": ["10.0.0.1", "1.1.1.1"],
 }
+if policies:
+    data['dns']['nameserver-policy'] = policies
+    data['dns']['proxy-server-nameserver-policy'] = dict(policies)
 data["tun"] = {
     "enable": True,
     "stack": "gvisor",
@@ -64,6 +199,23 @@ data["tun"] = {
     ],
 }
 
+# Keep latency-sensitive infrastructure endpoints ahead of broad subscription
+# rules. Cloudflare Tunnel traffic must bypass the subscription proxy because
+# proxied QUIC/TCP handshakes previously left T3 Connect offline.
+rules = data.setdefault("rules", [])
+priority_direct_rules = [
+    "DOMAIN-SUFFIX,v2.argotunnel.com,DIRECT",
+    "DOMAIN-SUFFIX,argotunnel.com,DIRECT",
+    "IP-CIDR,198.41.128.0/17,DIRECT,no-resolve",
+    "DOMAIN,relay.paseo.sh,DIRECT",
+    "DOMAIN,mcp.box.simular.ai,DIRECT",
+    "DOMAIN,api.multica.ai,DIRECT",
+]
+data["rules"] = [
+    *priority_direct_rules,
+    *[rule for rule in rules if rule not in priority_direct_rules],
+]
+
 proxies = data.get("proxies")
 if isinstance(proxies, list):
     data["proxies"] = sorted(
@@ -71,7 +223,18 @@ if isinstance(proxies, list):
         key=lambda proxy: str(proxy.get("name", "")) if isinstance(proxy, dict) else str(proxy),
     )
 
-preferred_proxy = "🇭🇰 香港A10 | IEPL"
+# Keep a stable, low-latency order. The fallback group checks health but does
+# not chase small latency changes, so the public IP remains stable in normal use.
+preferred_proxies = [
+    "🇭🇰 香港Z02 | IEPL",
+    "🇭🇰 香港Z11 | IEPL",
+    "🇭🇰 香港Z04 | IEPL",
+    "🇭🇰 香港Z08 | x0.8",
+    "🇭🇰 香港Z06 | x0.8",
+    "🇺🇲 美国Z02 | IEPL | x1.5",
+    "🇨🇳 台湾Z01 | IEPL | x2",
+    "🇸🇬 新加坡Z03 | IEPL | x2",
+]
 node_names = {p.get("name") for p in data.get("proxies", []) if isinstance(p, dict)}
 for group in data.get("proxy-groups", []):
     proxies = group.get("proxies")
@@ -82,8 +245,12 @@ for group in data.get("proxy-groups", []):
     candidates = list(dict.fromkeys(p for p in proxies if p in node_names))
     if not candidates:
         raise SystemExit("main proxy group has no subscription proxy nodes")
-    if preferred_proxy in candidates:
-        candidates = [preferred_proxy] + [p for p in candidates if p != preferred_proxy]
+    prioritized = [p for p in preferred_proxies if p in candidates]
+    free = [p for p in candidates if re.search('免费|free', p, re.I)]
+    paid = prioritized + [p for p in candidates if p not in prioritized and p not in free]
+    candidates = paid + [p['name'] for p in standby] + free
+    data['proxies'].extend(standby)
+    print(f'Candidates: primary={len(paid)}, backup={len(standby)}, free={len(free)}, DIRECT last')
     group.clear()
     group.update({
         "name": "🔰 选择节点",
@@ -99,15 +266,17 @@ for group in data.get("proxy-groups", []):
 else:
     raise SystemExit("subscription is missing the main proxy group")
 
-with open(path, "w", encoding="utf-8") as f:
-    yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False)
+validate(data)
 PY
-
-/usr/local/bin/mihomo -t -d /etc/mihomo -f "$tmp"
+unset MIHOMO_SUBSCRIPTION_URL MIHOMO_BACKUP_URL
+if [[ ${1:-} == --check ]]; then
+  echo 'Merged configuration validated; no changes applied.'
+  exit 0
+fi
 
 if [[ -f "$config_file" ]]; then
   change_type="$(
-    python3 - "$config_file" "$tmp" <<'PY'
+    /usr/bin/python3 -I - "$config_file" "$tmp" <<'PY'
 import copy
 import sys
 import yaml
@@ -156,7 +325,7 @@ if [[ -f "$config_file" ]]; then
 fi
 
 direct_fallback_ready() {
-  python3 - "${config_file:-/etc/mihomo/config.yaml}" <<'CHECK_DIRECT'
+  /usr/bin/python3 -I - "${config_file:-/etc/mihomo/config.yaml}" <<'CHECK_DIRECT'
 import datetime
 import json
 import urllib.request

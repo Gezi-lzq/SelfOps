@@ -1,6 +1,7 @@
 """pipeline.py 的纯逻辑自测，使用模拟订阅，不访问网络。"""
 import pathlib
 import sys
+from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import pipeline  # noqa: E402
@@ -36,6 +37,29 @@ def fixture_config():
 
 
 def main():
+    now = 40 * 86400
+    records = [{'time': now - age * 86400, 'ips': {'web': 'fixed', 'chatgpt.com': address}}
+               for age, address in [(31, 'old'), (8, 'a'), (7, 'b'), (0, 'b')]]
+    stats = pipeline.quality.stability(records, now)
+    assert stats['7']['samples'] == 2 and stats['7']['changes'] == {'web': 0, 'chatgpt.com': 0}
+    assert stats['30']['samples'] == 3 and stats['30']['changes']['chatgpt.com'] == 1
+    policy = {'allowed_countries': ['TW'], 'min_score': 80, 'networks': ['Residential'], 'interface': 'eth0'}
+    candidates = [{'name': 'first'}, {'name': 'second'}]
+    clean = dict(risk=0, country='TW', network='Residential', flags=[])
+    samples = {'web': ('1.1.1.1', 'TW'), 'ai': ('1.1.1.1', 'TW')}
+    with patch.object(pipeline.quality, 'exits', return_value=samples) as probe, \
+            patch.object(pipeline.quality, 'lookup', return_value=clean) as lookup:
+        approved, report = pipeline.quality.assess(candidates, policy, 'second')
+        assert approved == candidates[::-1] and lookup.call_count == 1
+        for change in [dict(country='HK'), dict(network='Business'), dict(risk=21), dict(flags=['vpn'])]:
+            lookup.return_value = dict(clean, **change)
+            assert not pipeline.quality.assess(candidates, policy)[0]
+        lookup.return_value = clean
+        probe.return_value = dict(samples, ai=('1.1.1.1', 'HK'))
+        assert not pipeline.quality.assess(candidates, policy)[0]
+        probe.side_effect = TimeoutError
+        assert not pipeline.quality.assess(candidates, policy)[0]
+    assert pipeline.merge(fixture_primary(), [], fixture_config())['proxy-groups'][0]['proxies'] == ['REJECT']
     config = fixture_config()
     picked = pipeline.select_secondary_nodes(fixture_secondary(), config)
     names = [n["name"] for n in picked]

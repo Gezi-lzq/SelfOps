@@ -33,9 +33,34 @@ MIHOMO_SERVER_REFRESH_INTERVAL=86400
 
 ```bash
 MIHOMO_SUBSCRIPTION_URL='https://provider.example/subscription'
+MIHOMO_BACKUP_URL='https://backup.example/subscription'
 ```
 
-该文件必须由 root 拥有且权限为 `600`，不得提交仓库。
+该文件必须由 root 拥有且权限为 `600`，不得提交仓库。已存在时不要用 `/dev/null` 初始化，直接用 `sudoedit` 修改。
+
+## 本地聚合模式
+
+仓库的 systemd 服务设置 `MIHOMO_AGGREGATE=1`。每 15 分钟以 debian 身份读取 `/home/debian/.local/state/proxy/clash.yaml`，不请求公网订阅，不再单独导入备用源。聚合服务每 6 小时刷新。日常组按付费、免费、DIRECT 兜底，AI 组不加入日常组。保留 TUN、私网排除和基础设施直连，把域名策略同时用于普通解析和节点解析。读取或校验失败保留运行配置。
+
+安装前预检：`sudo env MIHOMO_AGGREGATE=1 bash dev/dev-machine/mihomo/update-mihomo-subscription --check`。确认候选数量和备用池变化后再安装。回退时用 systemd override 把 `MIHOMO_AGGREGATE` 设为 `0`，恢复 6 小时定时器，再从原有 root env 更新。直接运行脚本不带该变量时仍走旧模式。
+
+## 原主备模式
+
+- 每 6 小时尝试更新两条 HTTPS 订阅。主源提供规则和节点；备用源用 `clash.meta` 请求 YAML，只接收 VLESS、Hysteria2、SS 节点，过滤流量和到期提示。`[备用] ` 是保留前缀。
+- 两源分别校验，使用同一个 `config.yaml.last-known-good` 分区回退。下载或校验失败时，日志出现 `using last-known-good`；另一源仍可刷新。首次没有该源缓存时停止更新，不覆盖当前配置。合并后再校验，重启后验收失败则回滚整份配置。
+- 取消备用时移除 `MIHOMO_BACKUP_URL` 再运行更新服务。更换订阅地址时检查日志，若复用缓存，旧节点仍在使用。
+- `--check` 只预检，不安装。使用缓存也可能通过，注意检查警告。`--status` 显示当前选择与各级探测结果；超过 180 秒的记录算未知。
+
+```bash
+sudo /usr/local/sbin/update-mihomo-subscription --check
+sudo /usr/local/sbin/update-mihomo-subscription --status
+```
+
+在本机运行隔离测试，使用模拟订阅和 loopback 代理验证缓存及切换、切回，不更改生产出口：
+
+```bash
+/usr/bin/python3 -I dev/dev-machine/mihomo/test-subscription.py
+```
 
 ## 安装
 
@@ -81,7 +106,7 @@ Connection type: P2P
 
 ## 主节点组自动切换
 
-- 更新器将 `🔰 选择节点` 固定渲染为 `fallback`，保留订阅中实际节点的候选顺序，最后追加 `DIRECT`；其余业务组保持订阅策略。
+- `🔰 选择节点` 使用 `fallback`：主源付费（优先香港 Z02、Z11）→ 备用 → 主源免费 → `DIRECT`。按名称中的 `免费` 或 `free`（忽略大小写）识别免费节点，其余主源候选按付费处理，不判断账号余额。其他业务组仍按主源策略分流。
 - 优先使用排序靠前且探测正常的节点；全部代理候选探测失败时尝试 DIRECT。优先节点恢复后可能自动切回。
 - 每 60 秒主动检测，单次超时 5000ms，`lazy: false`。使用直连可达的 `https://www.apple.com/library/test/success.html`，期望 HTTP 200。
 - 探测只代表检测地址可达，不能证明节点能访问每个业务目的地；DIRECT 也不能保证原本无法直连的服务恢复。

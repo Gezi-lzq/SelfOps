@@ -12,13 +12,19 @@
 """
 import argparse
 import copy
+import json
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 
 import yaml
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import quality
 
 ENV_PATH = pathlib.Path.home() / ".config/selfops/proxy/subscription.env"
 DEFAULT_OUT = pathlib.Path.home() / ".local/state/proxy/clash.yaml"
@@ -53,7 +59,7 @@ def fetch(url):
     ]
     result = subprocess.run(cmd, input=f'url = "{url}"\n'.encode(), capture_output=True)
     if result.returncode != 0:
-        raise SystemExit(f"抓取失败：{result.stderr.decode('utf-8', 'replace')[:200]}")
+        raise SystemExit(f"抓取失败：curl {result.returncode}")
     data = yaml.safe_load(result.stdout)
     if not isinstance(data, dict) or not isinstance(data.get("proxies"), list):
         raise SystemExit("订阅缺少 proxies 列表")
@@ -107,7 +113,7 @@ def merge(primary, picked, config):
     group = {
         "name": group_name,
         "type": config["ai_group"]["type"],
-        "proxies": [n["name"] for n in final],
+        "proxies": [n["name"] for n in final] or ["REJECT"],
     }
     out["proxy-groups"] = [group] + list(out.get("proxy-groups", []))
 
@@ -120,12 +126,33 @@ def emit(config_dict):
     return yaml.safe_dump(config_dict, allow_unicode=True, sort_keys=False)
 
 
-def build(config, env):
+def publish(out, text):
+    out.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with tempfile.NamedTemporaryFile(mode='w', dir=out.parent, delete=False) as stream:
+        temp = pathlib.Path(stream.name)
+        try:
+            stream.write(text)
+            stream.flush()
+            temp.replace(out)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def build(config, env, report_path=None, previous=None):
     primary = fetch(env["PRIMARY_SUB_URL"])
     secondary = fetch(env["SECONDARY_SUB_URL"])
     picked = select_secondary_nodes(secondary, config)
+    history_path = report_path.with_suffix('.history.json') if report_path else None
+    history = json.loads(history_path.read_text()) if history_path and history_path.exists() else {}
+    picked, report = quality.assess(picked, config['quality'], previous, history)
+    for row in report:
+        print(row['name'], row.get('score', 'unknown'), row['reasons'] or 'accepted')
+    if report_path:
+        publish(history_path, json.dumps(history, ensure_ascii=False))
+        publish(report_path, json.dumps({'timestamp': int(time.time()), 'nodes': report},
+                                        ensure_ascii=False, indent=2))
     if not picked:
-        raise SystemExit("第二订阅里没匹配到 AI 节点，检查 config.yaml 的 ai_group.include")
+        print('没有合格节点，AI 组仅允许 REJECT', file=sys.stderr)
     merged = merge(primary, picked, config)
     return merged, len(primary["proxies"]), picked
 
@@ -140,9 +167,20 @@ def main(argv):
     config = yaml.safe_load(config_path.read_text())
     env = load_env()
 
-    merged, base_count, picked = build(config, env)
+    out = pathlib.Path(args.out)
+    previous = None
+    if out.exists():
+        groups = yaml.safe_load(out.read_bytes())['proxy-groups']
+        previous = next((group['proxies'][0] for group in groups
+                         if group['name'] == config['ai_group']['name'] and group.get('proxies')), None)
+    merged, base_count, picked = build(config, env, None if args.check else out.with_suffix('.quality.json'), previous)
     text = emit(merged)
-    yaml.safe_load(text)  # 回读校验输出仍是合法 YAML
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        shutil.copyfile('/etc/mihomo/Country.mmdb', root / 'Country.mmdb')
+        (root / 'config.yaml').write_text(text)
+        subprocess.run(['/usr/local/bin/mihomo', '-t', '-d', directory], capture_output=True,
+                       check=True, timeout=30)
 
     group_name = config["ai_group"]["name"]
     names = "、".join(n["name"] for n in picked)
@@ -150,16 +188,12 @@ def main(argv):
     print(f"AI 分组 {group_name}：{names}")
 
     if args.check:
+        if not picked:
+            raise SystemExit('AI 组无可用节点')
         print("校验通过，未写入文件。")
         return
 
-    out = pathlib.Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.parent.chmod(0o700)
-    tmp = out.with_suffix(".yaml.tmp")
-    tmp.write_text(text)
-    tmp.chmod(0o600)
-    tmp.replace(out)
+    publish(out, text)
     print(f"已写入 {out}")
 
 

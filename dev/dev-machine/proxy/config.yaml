@@ -5,13 +5,17 @@
 node_prefix: "[赔钱] "
 
 # AI 专用分组：只从第二订阅里，按 include 关键字抽取节点。
-# 这是「手动白名单」，替代 IP 纯净度自动评分（评分是后续阶段）。
+quality:
+  interface: eth0
+  allowed_countries: [TW]
+  networks: [Residential]
+  min_score: 80
+
 ai_group:
   name: "🤖 AI 节点"
   type: select          # select = 手动锁定单一节点；不用 url-test 自动择快
   include:
     - "台湾"
-    - "香港HKT"
 
 # prepend 到基底规则最前面的 AI 规则，全部指向 ai_group.name。
 # 每条是 Clash 规则除「代理目标」外的部分：`类型,匹配串`。

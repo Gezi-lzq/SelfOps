@@ -36,9 +36,9 @@
 - Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
 - [Ovis](./ovis/) 0.5.19 连接 Herdr Core 0.1.23。`https://ovis.gezi.fyi/` 回源 `127.0.0.1:23001`，使用 Google 单账号 Access、Tunnel JWT 校验和 Ovis 设备配对。2026-12-28 Actions 52227050351 已完成域名切换。Alma 已停用，保留数据。
 - `herdr-web-proxy.service` 只为 Magpie Web 提供 8781 反代，独立于 Ovis。
-- `ducter.service`：Ducter [`0.1.301+gezi.1`](https://github.com/Gezi-lzq/ducter/releases/tag/v0.1.301%2Bgezi.1)（2026-12-27，Linux x64，`3665463`），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
-  - 该 fork 修复飞书 64 位帧 ID 解码和 ACK 精度。此版本跳过本机主程序的夜间更新，保留手动升级、其他工具和 worker 更新。手动切回上游前先确认飞书修复已合入。
-  - 原版备份为 `~/.local/state/ducter-backups/ducter-0.1.301-8b79291`。回滚时替换 `~/.local/bin/ducter` 并重启用户服务，再运行下方检查脚本。
+- `ducter.service`：Ducter [`0.1.311`](https://github.com/wey-gu/ducter/releases/tag/v0.1.311)（2026-12-27，Linux x64，`d74fc39`），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
+  - 飞书 uint64 修复（[PR #937](https://github.com/wey-gu/ducter/pull/937)）已合入上游（merge `9da03c2`），2026-12-27 切回官方版，夜间自动更新恢复（fork 的 `+gezi.1` 版本 pin 随版本字符串一并失效）。
+  - 备份：`~/.local/state/ducter-backups/` 保留原版 `ducter-0.1.301-8b79291` 与 fork `ducter-0.1.301+gezi.1-3665463`。回滚时替换 `~/.local/bin/ducter` 并重启用户服务，再运行检查脚本。
   - 2026-12-26：GitHub Actions 51989290527 新增代理 DNS 和回源，51989371374 和 51992453741 确认零变更。新域名为唯一 reach 地址。直连公网配对并收到 WebSocket 消息，匿名 `/ws` 返回 401。旧 ngrok 路径返回 404。
   - 新域名上线后部分出口出现 `ERR_CONNECTION_CLOSED`。升级后仍有失败。18:53 UTC 观察到 Google DNS 的 NXDOMAIN 缓存到期，6 个出口复测通过，用户确认恢复。未确认用户所用解析器。普通 Chrome 已完成配对并收到 WebSocket 消息，测试设备已撤销。
   - 检查脚本：`dev/dev-machine/ducter/check.sh`，校验服务/监听范围/文件权限/唯一配对地址/本地与公网健康检查及匿名拒绝，运行全绿。
@@ -79,6 +79,14 @@
   - 容器内存上限：`mem_limit: 8g`
   - Kuzu buffer pool：`NOWLEDGE_KUZU_BUFFER_POOL_SIZE=2GB`
   - 本机 overlay：compose.local.yaml，通过 .nmemctl-state 与 compose.updater.yaml 一起持久加载
+- 订阅聚合服务：`dev/dev-machine/proxy`（2026-12-28）
+  - 用户服务 `proxy-serve.service`（监听 `127.0.0.1:8980`，token 鉴权）与 `proxy-pipeline.timer`（每 6 小时）已 enabled 并运行
+  - 流水线 `pipeline.py`：保留 iKuuu 基底并置顶 AI 规则。2026-12-28 发布评分版，按台湾地区白名单、住宅类型、风险和双站点出口检查筛选 AI 节点，并记录 7/30 天出口指纹历史。当前产物为 46 个日常节点和 1 个合格台湾 AI 节点（台湾 3）。
+  - 输出 `~/.local/state/proxy/clash.yaml`（600），已通过 `mihomo -t` 校验；订阅地址 `https://proxy.gezi.fyi/<token>/clash.yaml`
+  - 敏感项在 `~/.config/selfops/proxy/subscription.env`（600）：`PRIMARY_SUB_URL`、`SECONDARY_SUB_URL`、`SERVE_TOKEN`，不提交仓库
+  - 2026-12-28：Cloudflare Terraform（Actions 52239093561）已新增 `proxy.gezi.fyi` CNAME 和 Tunnel 路由，回源 `127.0.0.1:8980`。部署后 plan 无变更。
+  - 无 token 和错误 token 均返回 404。gezi-dev 默认 DNS 已恢复，评分版公网 HTTPS 验证返回 200，与本地产物逐字节一致。
+  - 2026-12-28：Mihomo 已切换到本地聚合模式，systemd 每 15 分钟校验聚合产物；实际 AI 出口为 TW，日常组仍使用原 iKuuu 节点，TUN、NetBird 私网排除和 Cloudflare Tunnel 直连规则均通过验证。切换前配置备份在 `/etc/mihomo/config.yaml.before-aggregate-20261228T064954Z`。
 
 ## 历史变更
 
@@ -123,11 +131,11 @@
   - `commit.gpgsign`：`true`
   - 非交互 signed commit 已验证为 `Good "git" signature`
 - Claude Code 版本：`2.1.312`，由 `mise`/npm 管理，native Linux binary 已验证
-- 安装并配置 Codex CLI，版本 `0.165.0`
+- 安装并配置 Codex CLI，版本 `0.172.0`
   - 配置位置：`/home/debian/.codex/config.toml`
-  - Codex app-server daemon：`0.165.0`，通过 `codex app-server daemon bootstrap` 管理
-  - Mailroom 的 systemd PATH 优先使用 mise 安装的 Codex `0.165.0`；Pager 握手曾验证，本轮更新后未重测
-  - provider：本机私有 `custom` provider（endpoint 与 bearer token 仅保存在本机配置）
+  - Codex app-server daemon：`0.172.0`，通过 `codex app-server daemon bootstrap` 管理
+  - Mailroom 的 systemd PATH 优先使用 mise 安装的 Codex `0.172.0`
+  - provider：本机私有 `magpie` provider（endpoint 与本地运行态配置仅保存在本机）
   - 使用 HTTP Responses，关闭 WebSocket
   - 2026-07-27 恢复被意外覆盖的本地配置后，真实模型 smoke test 返回 `ok`
 - 安装 Google Antigravity CLI，版本 `1.1.2`
@@ -159,13 +167,13 @@
   - nmem client：连接 `http://127.0.0.1:14242`。2026-12-26 已轮换容器 API key 并同步本机客户端，配置权限为 `0600`。轮换后用 `nmem --json status` 和记忆搜索验证。
   - nmem config：`/home/debian/.nowledge-mem/config.json`
   - Codex marketplace：`nowledge-community` -> `https://github.com/nowledge-co/community.git`
-  - Codex plugin：`nowledge-mem@nowledge-community`，版本 `0.1.37`，已 enabled
+  - Codex plugin：`nowledge-mem@nowledge-community`，版本 `0.1.59`，已 enabled
   - Codex MCP：`nowledge-mem` -> `http://10.1.0.240:14242/mcp`，已 enabled
   - Stop hook：`/home/debian/.codex/hooks/nowledge-mem-stop-save.py`
   - hooks config：`/home/debian/.codex/hooks.json`
-  - plugin Stop hook：`nowledge-mem@nowledge-community:hooks/hooks.json:stop:0:0` 已 disabled；保留 fallback Stop hook，避免 `PLUGIN_ROOT` 缺失导致重复保存或 hook 127
+  - plugin Stop hooks 已 disabled；保留 fallback Stop hook，避免 `PLUGIN_ROOT` 缺失导致重复保存或 hook 127
   - 2026-12-26 验证：CLI `0.10.139` / server `0.10.143`，本机状态检查、记忆搜索和写入通过。NetBird 当时没有在线对端，未验证跨设备访问。
-  - 2026-08-13：Codex `custom` provider 的 Responses 请求曾返回 `426 WebSocket upgrade required`，导致宿主泛化提示模型不支持 tool calling；已将 `~/.codex/config.toml` 中该 provider 的 `supports_websockets` 设为 `true`，新 Codex 进程已成功调用 Nowledge Mem MCP `memory_search`
+  - 2026-08-13：历史 `custom` provider 曾返回 `426 WebSocket upgrade required`；当前已切换到本机 `magpie` provider，并验证 `supports_websockets = false` 下 Responses 请求和 MCP 链路正常
 - 安装并认证 `lark-cli`，版本 `1.0.100`
   - 管理方式：`mise` npm backend（`npm:@larksuite/cli`）
   - bot 身份：ready
@@ -377,6 +385,70 @@
 - 当前环境权限保持 `full-access`。
 - Project API 未保存项目级模型覆盖，Project 继承 gezi-dev 环境默认模型。当前 gezi-dev 能力列表提供 GPT-6.2-Sol。
 - 项目动作脚本和物理 worktree 根目录尚未配置。
+
+## 2026-11-23 T3 Project
+
+- gezi-dev 已将 `/home/debian/automq-topic-view` 注册为 T3 Project，项目名为 `automq-topic-view`。
+- Project ID 为 `317e4b34-6348-4deb-b0a1-820c11f30a45`，当前未创建 T3 Thread。
+
+## 2026-11-23 T3 Project
+
+- 已从 `https://github.com/AutoMQ/automq` clone `/data/projects/automq`，并注册为 T3 Project，项目名为 `automq`。
+- Project ID 为 `2d7e8d30-a1ea-47c1-a92d-71ed530e51fe`，checkout 当前位于 `main` 并跟踪 `origin/main`。
+
+## 2026-11-23 Paseo Project
+
+- Paseo 已将 `/data/projects/automq` 注册为 Project，项目名为 `automq`。
+- Paseo Project ID 为 `prj_e3bf2cf290e61e69`。
+
+## 2026-11-28 Mihomo 代理策略
+
+- `update-mihomo-subscription` 会在订阅更新后保留 Cloudflare Tunnel 直连规则：
+  - `v2.argotunnel.com`、`argotunnel.com` 使用 `DIRECT`。
+  - Cloudflare Tunnel 网段 `198.41.128.0/17` 使用 `DIRECT`。
+- `relay.paseo.sh`、`mcp.box.simular.ai`、`api.multica.ai` 已加入 `DIRECT`，减少不必要的代理跳数。
+- 主代理组继续使用 `Fallback`，不使用持续测速切换，避免小幅延迟波动导致出口 IP 频繁变化。
+- 主代理组优先顺序记录为香港 Z11、香港 Z02、香港 Z04、香港 Z08、香港 Z06、美国 Z02、台湾 Z01、新加坡 Z03，`DIRECT` 保留为末位兜底。
+- 当前运行时已手动选择 `🇭🇰 香港Z11 | IEPL`。该节点最近探测延迟约 35 ms，当前连接保持稳定。
+- 2026-11-28 验证：订阅更新成功、Mihomo 配置检查通过、T3 Connect 为 `Tunnel connected`、Raft Computer 连接正常。
+
+## 2026-11-28 Raft Computer 升级
+
+- Raft Computer 从 `1.25.10` 升级到稳定版 `1.25.19`。
+- release channel 保持 `latest`。
+- 升级后 `/gezi-s-lab` attachment、runner 和 `doctor` 检查均正常。
+- 升级时没有运行中的 Agent job。
+## 2026-11-30 Claude Code / Magpie
+- Claude Code 使用 Magpie Anthropic Messages gateway。
+  - ANTHROPIC_BASE_URL=http://127.0.0.1:3425
+  - ANTHROPIC_API_KEY=magpie-claude
+- Magpie gateway active，/api/hello 返回正常，/v1/models 可认证读取 27 个模型。
+- 原 127.0.0.1:8000 配置已移除，原配置备份保存在 ~/.claude/backups/。
+- 不记录 API key 内容，仅记录按应用标识生成的 key 名称。
+
+## 2026-12-07 T3Code / Pi / Dim 模型目录同步
+
+- Magpie `GET http://127.0.0.1:3425/v1/models` 当前返回 29 个模型。
+- 新增 `dev/dev-machine/dim/refresh-models`，从 Magpie 实时模型目录同步：
+  - Pi `~/.pi/agent/models.json` 和默认模型。
+  - Dim `~/.config/selfops/dim/model-magpie.json`。
+  - T3Code `~/.t3/userdata/settings.json` 中 `acpRegistry_dimcode.config.customModels`。
+- Pi 默认模型已切换为 `magpie/codex/gpt-6.2-sol`，对应 Magpie 当前有效 ID `codex/gpt-6.2-sol`。
+- 重启 `t3code.service` 后，T3Code Pi 和 Dim 缓存均显示 29 个模型，且与 Magpie 模型 ID 集合完全一致。
+- 同步脚本会在本机配置旁生成带时间戳的 refresh backup，不写入 Git。
+
+## 2026-12-10 Mihomo 节点优先级复测
+
+- 主代理组仍使用 `Fallback`，优先级调整为香港 Z02、香港 Z11、香港 Z04、香港 Z08、香港 Z06、美国 Z02、台湾 Z01、新加坡 Z03，`DIRECT` 保留为末位兜底。
+- 本次复测香港 Z02 中位延迟约 35 ms，香港 Z11 约 36 ms；更新器已执行成功，配置检查和联网检查通过。
+- 更新后运行时仍保持香港 Z11，因为该节点当前健康，`Fallback` 会保留现有可用出口。
+- 通过当前代理访问 `gstatic.com` 返回 204、`api.github.com` 返回 200、`chatgpt.com` 返回 200。
+
+## 2026-12-16 Mihomo 双订阅
+
+- 已部署双源更新器。原 timer 每 6 小时更新两源，本机 `subscription.env` 由 root 持有，权限 `0600`。操作见 [Mihomo](./mihomo/README.md)。
+- 主组按主源付费、备用、主源免费、`DIRECT` 排序，备用只导入节点。两源可分别回用 `config.yaml.last-known-good` 中对应部分。
+- 首次应用时主源下载超时，保留其 46 个节点，新增 61 个备用节点。DNS、TUN、原有分流规则不变。ChatGPT 和 npm 均命中香港 Z02，NetBird Management、Signal 已连接。四级降级与切回在隔离实例验证。
 
 ## 2026-12-16 OOM 恢复与内存保护
 

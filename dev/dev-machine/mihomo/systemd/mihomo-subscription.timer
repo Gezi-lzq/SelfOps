@@ -1,9 +1,9 @@
 [Unit]
-Description=Update Mihomo subscription every 6 hours
+Description=Check local Mihomo subscription every 15 minutes
 
 [Timer]
 OnBootSec=5min
-OnUnitActiveSec=6h
+OnUnitActiveSec=15min
 Persistent=true
 
 [Install]
