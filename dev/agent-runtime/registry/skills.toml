@@ -330,9 +330,6 @@ source = { type = "public", spec = "DietrichGebert/ponytail" }
 
 # ── Custom skills (not in public registry) ──
 
-[skills.self-enhancement]
-source = { type = "owned" }
-
 [skills.skill-management]
 source = { type = "owned" }
 materialized_path = "../../skills/skill-management"
@@ -340,9 +337,6 @@ materialized_path = "../../skills/skill-management"
 [skills.dev-machine-management]
 source = { type = "owned" }
 materialized_path = "../../skills/dev-machine-management"
-
-[skills.telegram-extra]
-source = { type = "owned" }
 
 [skills.obelisk]
 source = { type = "local_path", path = "/Users/gezi/Dev/obelisk" }
