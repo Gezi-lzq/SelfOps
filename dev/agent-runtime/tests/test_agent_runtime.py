@@ -61,6 +61,81 @@ class AgentRuntimeProjectsPathTest(unittest.TestCase):
         sys.modules.pop(self.module_name, None)
         self.tmpdir.cleanup()
 
+    def run_apply(self, force=True):
+        return self.agent_runtime.apply_plan(force=force, projects_path=self.projects_path)
+
+    def empty_selection(self):
+        self.projects_path.write_text(self.projects_path.read_text().replace('["contrib-workflow"]', '[]'))
+
+    def test_force_preserves_unmanaged_entries(self):
+        root = self.project_root / ".agents/skills"
+        root.mkdir(parents=True)
+        (root / "contrib-workflow").mkdir()
+        (root / "plugin").mkdir()
+        (root / "plugin/SKILL.md").write_text("mine")
+        (root / "broken").symlink_to("missing")
+        result = self.run_apply()
+        self.assertEqual(len(result["protected"]), 3)
+        self.assertFalse(result["applied"])
+        self.assertEqual((root / "plugin/SKILL.md").read_text(), "mine")
+        self.assertTrue((root / "contrib-workflow").is_dir())
+        self.assertTrue((root / "broken").is_symlink())
+
+    def test_verified_cleanup_requires_force(self):
+        self.run_apply()
+        self.empty_selection()
+        self.assertEqual(self.run_apply(False)["warned"][0]["type"], "remove_path")
+        self.assertEqual(self.run_apply()["applied"][0]["type"], "remove_path")
+        self.assertFalse((self.project_root / ".agents/skills/contrib-workflow").is_symlink())
+
+    def test_recreated_link_is_not_adopted(self):
+        self.run_apply()
+        link = self.project_root / ".agents/skills/contrib-workflow"
+        other = link.with_name("other")
+        other.symlink_to(link.readlink())
+        other.replace(link)
+        self.empty_selection()
+        self.assertEqual(len(self.run_apply()["protected"]), 1)
+        self.assertTrue(link.is_symlink())
+
+    def test_different_manifest_does_not_own_links(self):
+        self.run_apply()
+        self.empty_selection()
+        other = self.root / "other.toml"
+        other.write_text(self.projects_path.read_text())
+        self.assertEqual(len(self.agent_runtime.plan(other)["protected"]), 1)
+
+    def test_shared_directory_combines_requests(self):
+        self.projects_path.write_text(self.projects_path.read_text().replace(
+            '["agents"]', '["agents", "agy"]'))
+        self.assertEqual(len(self.run_apply()["applied"]), 1)
+        with self.projects_path.open("a") as f:
+            f.write(f'[projects."{self.project_root}".agent_overrides.agy]\ninclude = []\n')
+        self.assertFalse(self.run_apply()["applied"])
+
+    def test_update_and_recheck(self):
+        self.run_apply()
+        runtime = self.agent_runtime
+        registry = self.root / "registry/skills.toml"
+        registry.write_text(registry.read_text() + 'materialized_path = "new"\n')
+        new = self.root / "new"
+        new.mkdir()
+        (new / "SKILL.md").touch()
+        self.assertEqual(self.run_apply()["applied"][0]["type"], "update_link")
+        self.empty_selection()
+        action = runtime.plan(self.projects_path)["actions"][0]
+        path = Path(action["path"])
+        path.unlink()
+        path.write_text("external")
+        with self.assertRaises(RuntimeError):
+            runtime.reconcile_link(action, runtime.read_owners(), self.projects_path)
+        self.assertEqual(path.read_text(), "external")
+
+    def test_copy_cannot_remove_runtime_directory(self):
+        with self.assertRaises(RuntimeError):
+            self.agent_runtime.copy_tree(self.root / "registry", self.project_root)
+        self.assertTrue(self.project_root.exists())
+
     def test_plan_uses_custom_projects_file(self):
         result = self.agent_runtime.plan(projects_path=self.projects_path)
 

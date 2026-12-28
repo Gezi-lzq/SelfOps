@@ -75,6 +75,15 @@ skills.toml                    projects.toml
 directory. When a project defines an `agents` override, `agy` inherits that
 managed skill set unless it has an explicit `agy` override.
 
+## 运行时链接所有权
+
+- 同一个技能目录合并所有客户端的需求。任一客户端仍需使用的技能都保留。
+- 仅在空位创建链接。成功后将清单绝对路径、链接路径、目标、设备号、inode 和变更时间写到本机 `.state/links.json`。不要提交或跨机复制此文件。
+- 计划和执行都核对记录。只有同一清单创建且身份未变的链接允许更新或移除。应用操作按状态目录串行执行。
+- 真实目录、普通文件、未登记或被接管的链接均保留。已有链接恰好指向所需来源时无需操作，也不自动接管。丢失记录或换用临时清单后，旧链接仍受保护。
+- 查看 `.state/plan.json` 的 `protected` 列表。`requested=true` 表示目标位置被占用，先确认归属和内容。`--force` 不会解除保护。
+- 来源缓存与运行时链接分开管理。`local_path` 只允许刷新 `materialized/skills/<技能名>` 中对应的生成副本。
+
 ## 命令
 
 ```bash
@@ -82,7 +91,7 @@ mise run agent:scan                # 扫描实际状态
 mise run agent:scan -- --discover  # 发现 ~/Dev 下未注册项目
 mise run agent:plan                # 生成变更计划（只读）
 mise run agent:apply               # 执行计划（destructive 需 --force）
-mise run agent:apply -- --force    # 执行计划（含删除和覆盖）
+mise run agent:apply -- --force    # 允许更新或移除已验证的托管链接
 mise run agent:apply -- --projects /path/to/projects.toml  # 使用自定义项目清单
 mise run agent:update              # 更新 public skills 到最新版本
 ```
@@ -127,7 +136,7 @@ sources in the machine projects file or machine branch.
 
 **plan** — 展开 bundles，对比 scan，生成 skill 级动作（`sync_source`、`create_link`、`update_link`、`remove_path` 等）。输出按项目聚合，相同操作的 agent 合并显示。
 
-**apply** — 重新计算 plan 并执行。`local_path` copy 到 materialized，`public` 通过 npx 下载，然后用绝对 symlink 分发。Destructive 操作默认只 warning，需 `--force`。
+**apply** — 重新计算 plan 并执行。`local_path` copy 到 materialized，`public` 通过 npx 下载，然后用绝对 symlink 分发。更新和移除托管链接需要 `--force`。
 
 ## 配置详解
 

@@ -96,9 +96,9 @@ Use these rules:
 
 ## Workflow: Clean Stale Runtime Links
 
-Use `apply --force` only for destructive actions you intend.
+Use `apply --force` only to update or remove verified links created under the same projects file. Never adopt existing links automatically. Review occupied destinations in `plan.json` under `protected`.
 
-When only global runtime should change, create a temporary projects file containing only `@global`, run `plan --projects <absolute-path>`, then run `apply --force --projects <absolute-path>` if the plan is correct. Delete the temporary file afterward.
+When only global runtime should change, create a temporary projects file containing only `@global`, run `plan --projects <absolute-path>`, then run `apply --projects <absolute-path>` if the plan is correct. A temporary file cannot manage links recorded under another manifest. Delete the temporary file afterward.
 
 Do not clean project-level runtime skills unless project-level management is explicitly in scope.
 
@@ -123,5 +123,5 @@ Make `registry/skills.toml` and bundles match discovered skill names. Remove una
 - Do not edit runtime skill directories as source of truth.
 - Do not delete unrelated untracked files while reconciling.
 - Check `git status --short` before and after edits.
-- Inspect `remove_path`, `replace_path`, and `update_link` before using `--force`.
+- Inspect `remove_path` and `update_link` before using `--force`.
 - Restart affected agents after skill changes so new skill metadata is picked up.
