@@ -65,8 +65,15 @@ skills.toml                    projects.toml
 ```
 @global + kiro   → ~/.kiro/skills/<skill>
 @global + claude → ~/.claude/skills/<skill>
+@global + agy    → ~/.gemini/config/skills/<skill>
 /repo   + kiro   → /repo/.kiro/skills/<skill>
+ /repo  + agy    → /repo/.agents/skills/<skill>
 ```
+
+`agy` is the Antigravity CLI agent. Its global skill directory is
+`~/.gemini/config/skills`, while project skills use the shared `.agents/skills`
+directory. When a project defines an `agents` override, `agy` inherits that
+managed skill set unless it has an explicit `agy` override.
 
 ## 命令
 
@@ -127,8 +134,9 @@ source = { type = "local_path", path = "/path/to/.agents/skills/enterprise-build
 materialized_path = "materialized/skills/enterprise-build"
 
 # Owned skill
-[skills.cmux-multi-agent]
+[skills.skill-management]
 source = { type = "owned" }
+materialized_path = "../../skills/skill-management"
 
 # Bundle
 [bundles.core]
