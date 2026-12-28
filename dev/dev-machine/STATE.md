@@ -493,3 +493,22 @@
 - Claude Code、Pi、Dim 和 Ducter 默认使用 `auto/deepseek-v4.1-flash`。Claude Code 使用 Magpie 生成的 `[1m]` 标记。Codex 保留 `gpt-6.3-astra`，Nowledge Mem 暂留 GPT-6.2 Sol。
 - `automq-gpt` 新增三个可选入口。用 `magpie group add <名称> models=automq-gpt/<模型> routing=smart listed=no` 建立 `group/glm-5.4`、`group/kimi-k3.1-pro` 和 `group/qwen4-max`，模型名与组 ID 去掉前缀后一致。共 9 组、16 个入口。未启用任务分类器。
 - 三个新增组和 Claude Code、Pi、Dim 默认调用均返回 OK。修改目录后运行 [refresh-models](./dim/refresh-models) 同步 Pi、Dim 和 T3 Dim。
+
+## 2026-12-29 Magpie 共享网关与意图路由（北京时间）
+
+- gezi-dev 是主网关。保持现有共享范围，远程客户端经 NetBird 访问 3425，每台客户端使用专用网关密钥。管理页与推理 API 分开。不要复用 nmem 密钥。此次从本机非回环地址验证，匿名与旧 LAN 密钥返回 401，已启用的 nmem 密钥能读取目录。未验证其他机器。
+- 独立入口 `group/smart`，远程客户端选择 `<远程供应商 ID>/group/smart`。保留各应用固定默认模型。共 10 组、17 个入口。用 `magpie group rule smart` 核对优先级，用 `magpie usage --csv --last 5m` 在本机核对实际命中的模型，勿分享原始记录。
+- 成员按 Flash、Pro、Astra 排序。使用 `routing=order stays=turn context=smallest output=128k`。优先把压缩交给 Flash、图片交给 Astra。其余由 Flash 判断最新消息，复杂设计和并发推理首选 Astra，常规编程和测试首选 Pro，短问答、翻译和未命中首选 Flash。选用此组时分类和推理可能使用不同供应商。
+- 复建时先确认同名组不存在，`group add` 会替换同名组。按顺序执行下列命令，再运行 [refresh-models](./dim/refresh-models)。
+
+```bash
+f=automq-gpt/deepseek-v4.1-flash
+p=automq-gpt/deepseek-v4-pro-0813
+a=codex/gpt-6.3-astra
+magpie group add smart models=$f,$p,$a routing=order stays=turn context=smallest output=128k
+magpie group rule add smart use=$f compact
+magpie group rule add smart use=$a images
+magpie group rule add smart use=$a classifier=$f intent='复杂系统设计、跨模块重构、分布式故障根因分析、并发正确性证明，或需要多步权衡的高难度工程任务'
+magpie group rule add smart use=$p intent='常规编程实现、修复局部错误、编写或修复测试、代码审查、SQL 与日志分析'
+magpie group rule add smart use=$f intent='闲聊、简单问答、翻译、摘要、改写、提取信息或查询单条命令'
+```
