@@ -90,7 +90,7 @@ sudo chown -R 472:472 ~/.observability/grafana
 echo 'GF_ADMIN_PASSWORD=<your-password>' > .env
 
 # 4. 启动
-docker-compose up -d
+docker compose up -d
 
 # 5.（可选）通过 Cloudflare quick tunnel 暴露
 cloudflared tunnel --url http://localhost:3000
