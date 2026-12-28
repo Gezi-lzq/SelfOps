@@ -20,7 +20,7 @@ curl -fsS "$magpie_models_url" > "$models_json"
 
 models="$(jq -e -c '
   [.data[] | select(.id | type == "string" and length > 0)]
-  | if any(.[]; .id == "auto/gpt-6.2-sol") | not then error("Missing default auto/gpt-6.2-sol") else . end
+  | if any(.[]; .id == "auto/deepseek-v4.1-flash") | not then error("Missing default auto/deepseek-v4.1-flash") else . end
 ' "$models_json")"
 
 pi_models="$work_dir/pi-models.json"
@@ -36,7 +36,7 @@ jq --arg base_url "$magpie_base_url" --argjson models "$models" '
   })' "$pi_models_file" > "$pi_models"
 
 pi_settings="$work_dir/pi-settings.json"
-jq '.defaultProvider = "magpie" | .defaultModel = "auto/gpt-6.2-sol"' \
+jq '.defaultProvider = "magpie" | .defaultModel = "auto/deepseek-v4.1-flash"' \
   "$pi_settings_file" > "$pi_settings"
 
 dim_model="$work_dir/dim-model.json"
@@ -45,7 +45,7 @@ jq -n \
   '{
      defaultModel: {
        providerId: "magpie",
-       modelId: "auto/gpt-6.2-sol"
+       modelId: "auto/deepseek-v4.1-flash"
      },
      providers: [
        {

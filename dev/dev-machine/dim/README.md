@@ -29,7 +29,7 @@ dima --version
 {
   "defaultModel": {
     "providerId": "magpie",
-    "modelId": "auto/gpt-6.2-sol"
+    "modelId": "auto/deepseek-v4.1-flash"
   },
   "providers": [
     {
@@ -38,9 +38,9 @@ dima --version
       "baseUrl": "http://127.0.0.1:3425/v1",
       "models": [
         {
-          "id": "auto/gpt-6.2-sol",
-          "contextWindow": 500000,
-          "maxOutputTokens": 128000,
+          "id": "auto/deepseek-v4.1-flash",
+          "contextWindow": 1000000,
+          "maxOutputTokens": 384000,
           "config": {
             "maxTokens": 32768
           }
@@ -51,7 +51,7 @@ dima --version
 }
 ```
 
-`modelId` 必须使用 Magpie `/v1/models` 返回的 `id`，不能使用展示名。当前默认模型是 `auto/gpt-6.2-sol`。Magpie 的本机回环端点当前可直接读取模型列表。如果后续把 Dim 指向 Caddy 公网 `/magpie`，再增加 Magpie Gateway Key，并把 `apiKeyEnv` 配置为本地 secret 环境变量，不能把 key 写进这个文件。
+`modelId` 必须使用 Magpie `/v1/models` 返回的 `id`，不能使用展示名。当前默认模型是 `auto/deepseek-v4.1-flash`。Magpie 的本机回环端点当前可直接读取模型列表。如果后续把 Dim 指向 Caddy 公网 `/magpie`，再增加 Magpie Gateway Key，并把 `apiKeyEnv` 配置为本地 secret 环境变量，不能把 key 写进这个文件。
 
 同步当前 Magpie 模型目录：
 
@@ -75,7 +75,7 @@ dima \
 ## 验证 Dim → Magpie
 
 ```bash
-curl -fsS http://127.0.0.1:3425/v1/models | jq '.data[] | select(.id == "auto/gpt-6.2-sol") | {id,context_window,max_output_tokens}'
+curl -fsS http://127.0.0.1:3425/v1/models | jq '.data[] | select(.id == "auto/deepseek-v4.1-flash") | {id,context_window,max_output_tokens}'
 dima --model-config /home/debian/.config/selfops/dim/model-magpie.json --permission read-only --prompt '只回复 DIM_MAGPIE_OK'
 ```
 
@@ -97,10 +97,13 @@ auto/gpt-6.2-sol
 auto/gpt-6.3-astra
 auto/deepseek-v4-pro-0813
 auto/deepseek-v4.1-flash
+group/glm-5.4
+group/kimi-k3.1-pro
+group/qwen4-max
 openrouter/openrouter/free
 ```
 
-这些自定义模型必须同时存在于 `model-magpie.json` 的 `providers[0].models` 中，并同步写入 T3 的 `providerInstances.acpRegistry_dimcode.config.customModels`。同步脚本会把当前 Magpie `/v1/models` 的全部 ID 写入这两处。T3 的 `Default` 对应 Dim ACP 的默认模型，当前是 `auto/gpt-6.2-sol`。
+这些自定义模型必须同时存在于 `model-magpie.json` 的 `providers[0].models` 中，并同步写入 T3 的 `providerInstances.acpRegistry_dimcode.config.customModels`。同步脚本会把当前 Magpie `/v1/models` 的全部 ID 写入这两处。T3 的 `Default` 对应 Dim ACP 的默认模型，当前是 `auto/deepseek-v4.1-flash`。
 
 T3 会直接启动该命令，不经过 shell 展开。Dim 的 ACP 首版提供 ACP v1，T3 Code 支持 ACP v1，因此可以先按本地命令接入。T3 的 provider 环境必须能找到 `dima`，并且能读取 model config 指向的回环 Magpie。
 

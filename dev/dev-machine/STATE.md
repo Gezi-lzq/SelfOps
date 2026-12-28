@@ -486,3 +486,10 @@
 - `group/openrouter-free` 保留 4 个成员，按原顺序切换，上下文取最小值。6 组均用 `listed=no` 隐藏重复成员。未入组的模型仍可直选。用 `magpie groups` 核对成员，用 `magpie models pi` 核对可见入口。
 - Ducter 的 Pi 使用 `magpie/auto/deepseek-v4.1-flash`。Pi 和 Dim 默认使用 `auto/gpt-6.2-sol`。Nowledge Mem 和 Claude Code 保留原有组引用。Magpie 用量记录中的 `group/auto-…` 可对应模型列表中的 `auto/…`。
 - 更新分组后运行 [refresh-models](./dim/refresh-models)，从网关刷新 Pi、Dim 和 T3 Dim 的模型目录。核对三个目录与 `/v1/models` 的 ID 一致。本次共 13 项。
+- 停用的 `automq` 刷新目录后仍会参与自动分组，额外生成 7 个入口。已执行 `magpie group auto skip automq`，复核为 6 组、13 个入口。重新启用该供应商时用 `magpie group auto` 核对排除项。
+
+## 2026-12-29 Magpie 默认模型（北京时间）
+
+- Claude Code、Pi、Dim 和 Ducter 默认使用 `auto/deepseek-v4.1-flash`。Claude Code 使用 Magpie 生成的 `[1m]` 标记。Codex 保留 `gpt-6.3-astra`，Nowledge Mem 暂留 GPT-6.2 Sol。
+- `automq-gpt` 新增三个可选入口。用 `magpie group add <名称> models=automq-gpt/<模型> routing=smart listed=no` 建立 `group/glm-5.4`、`group/kimi-k3.1-pro` 和 `group/qwen4-max`，模型名与组 ID 去掉前缀后一致。共 9 组、16 个入口。未启用任务分类器。
+- 三个新增组和 Claude Code、Pi、Dim 默认调用均返回 OK。修改目录后运行 [refresh-models](./dim/refresh-models) 同步 Pi、Dim 和 T3 Dim。
