@@ -517,3 +517,9 @@ magpie group rule add smart use=$f intent='闲聊、简单问答、翻译、摘�
 
 - Ducter 独立配置 `~/.ducter/settings.json` 的 `brain.harness=pi` 和 `brain.model=magpie/group/smart`。Pi 全局默认仍为 `magpie/auto/deepseek-v4.1-flash`。
 - 确认无进行中或等待任务后重启 Ducter。[健康检查](./ducter/check.sh) 通过。使用配置中的模型 ID 运行 Pi 临时翻译请求，Magpie 记录 `group/smart` 命中 Flash，返回 HTTP 200。
+
+## 2026-12-29 Magpie 原生模型目录（北京时间）
+
+- Magpie 0.1.7906 已接管 T3 的 `magpie`、`magpie-codex` 和 Pi 目录。保留原生 Codex 与既有实例。将旧排序中的同名模型映射到有效组，去重并移除失效项，30 项保留 13 项。隐藏偏好、项目和历史线程未改动。
+- Dim 0.1.0-alpha.27 的默认目录与 T3 专用目录均使用内置 Magpie Provider。T3 Dim 通过 ACP 发现模型。旧 JSON 和手填模型列表已退出调用链。Pi、Dim 默认 Flash，Ducter 独立使用 smart。
+- 用户级 `magpie-dim.path` 监听 Pi 和 T3 Codex 的目录变化，仅为独立的 T3 Dim 触发原生刷新。已测试触发和 17 项目录一致性。未重启 T3。复建和检查见 [Dim 说明](./dim/README.md)。

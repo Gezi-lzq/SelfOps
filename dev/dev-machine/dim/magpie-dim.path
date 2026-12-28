@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Magpie's native model catalogs for T3 Dim
+
+[Path]
+PathChanged=%h/.t3/userdata/magpie-codex-models.json
+PathChanged=%h/.pi/agent/models.json
+
+[Install]
+WantedBy=paths.target

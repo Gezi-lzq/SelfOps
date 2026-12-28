@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh the native Magpie provider in T3 Dim
+After=magpie.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/SelfOps/dev/dev-machine/dim/refresh-models
+TimeoutStartSec=60
+UMask=0077
+StandardOutput=null
+
+[Install]
+WantedBy=default.target
