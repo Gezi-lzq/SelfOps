@@ -512,3 +512,8 @@ magpie group rule add smart use=$a classifier=$f intent='复杂系统设计、�
 magpie group rule add smart use=$p intent='常规编程实现、修复局部错误、编写或修复测试、代码审查、SQL 与日志分析'
 magpie group rule add smart use=$f intent='闲聊、简单问答、翻译、摘要、改写、提取信息或查询单条命令'
 ```
+
+## 2026-12-29 Ducter 使用 Pi 智能路由
+
+- Ducter 独立配置 `~/.ducter/settings.json` 的 `brain.harness=pi` 和 `brain.model=magpie/group/smart`。Pi 全局默认仍为 `magpie/auto/deepseek-v4.1-flash`。
+- 确认无进行中或等待任务后重启 Ducter。[健康检查](./ducter/check.sh) 通过。使用配置中的模型 ID 运行 Pi 临时翻译请求，Magpie 记录 `group/smart` 命中 Flash，返回 HTTP 200。
