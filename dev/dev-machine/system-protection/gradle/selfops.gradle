@@ -19,6 +19,30 @@ def threadId = System.getenv('T3CODE_THREAD_ID') ?: System.getenv('CODEX_THREAD_
 if (!threadId || gradle.parent != null || gradle.startParameter.configurationCacheRequested) {
     return
 }
+// Wait only for new Agent builds. A dead monitor cannot hold this gate open.
+def waitForMemory = {
+    def hold = new File(System.getProperty('user.home'), '.local/state/selfops/t3-guard/hold')
+    long deadline = System.nanoTime() + 90_000_000_000L
+    boolean announced = false
+    while (hold.isFile()) {
+        String expiry
+        try {
+            expiry = hold.getText('UTF-8').trim()
+        } catch (FileNotFoundException ignored) {
+            break
+        }
+        long remaining = expiry.isLong() ? expiry.toLong() - System.currentTimeMillis().intdiv(1000L) : 0L
+        if (remaining <= 0 || remaining > 90) break
+        if (!announced) {
+            logger.lifecycle('SelfOps: waiting for T3 Agent memory pressure to subside')
+            announced = true
+        }
+        if (System.nanoTime() >= deadline) {
+            throw new GradleException('SelfOps: Agent memory pressure persists. Retry after recovery.')
+        }
+        Thread.sleep(1000)
+    }
+}
 def lockDir = new File(gradle.gradleUserHomeDir, 'selfops-locks')
 lockDir.mkdirs()
 def key = UUID.nameUUIDFromBytes(threadId.getBytes('UTF-8'))
@@ -37,6 +61,7 @@ try {
             throw new GradleException('SelfOps: another build in this agent thread is still running after 120s. Retry after it finishes.')
         }
     }
+    waitForMemory()
     gradle.buildFinished { channel.close() }
 } catch (Throwable failure) {
     channel.close()

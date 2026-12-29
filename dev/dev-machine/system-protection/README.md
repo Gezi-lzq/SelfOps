@@ -115,3 +115,40 @@ retain their configured log options until they are recreated.
 使用相同的测试线程 ID 启动两个独立构建，后者应输出 `SelfOps: waiting`。
 回滚时确认链接指向本目录下的 gradle 文件后，仅移除
 `~/.gradle/gradle.properties` 和 `~/.gradle/init.d/selfops.gradle` 两个链接。
+
+## T3 自动监控与保护
+
+使用 debian 账户运行 `bash dev/dev-machine/system-protection/apply-t3-guard.sh`。
+安装脚本验证单元和测试、检查 Gradle 链接，再安装用户定时器。依赖已启用的
+linger、固定的 SelfOps 路径及 T3 本机端口 3773。更新单元文件后重新运行脚本。
+
+每 30 秒检查一次本机 HTTP、user.slice 及 app-t3code.slice 的内存占用、
+PSI avg10 和 memory.events 增量。空 Agent 组可消失。重启、cgroup 重建
+或超过 75 秒的采样间隔不会把累计事件当成新增事件。
+
+- HTTP 非 200、耗时至少 1 秒（2 秒超时），或任一组出现压力，
+  连续 3 次异常后写用户 journal 警告。新增 oom 或 oom_kill 立即告警。
+  压力指 full ≥ 5%、some ≥ 15%、新增 high ≥ 100 次或新增 max 事件。
+  告警快照列出占用最大的三个 Agent scope，不采集命令行、环境或响应正文。
+- 只有 Agent 组连续 3 次达到 MemoryHigh 的 95% 且同时出现该组压力，
+  才暂缓新的 Agent Gradle 构建。两个连续样本不再满足条件后解除。
+  hold 有效期 90 秒，保护期间每次采样续期。等待最多 90 秒，仍有压力时
+  本次新构建报错退出。已有构建、T3 和其他服务不被终止、冻结或重启。
+- 保护沿用上面的线程锁适用范围，作用于所有符合条件的新 Agent 构建。
+  初始化脚本运行时 JVM 可能已启动。它不能回收已有进程内存，也不拦截其他工具。
+  HTTP 检查仅覆盖本机服务。远端不可达时仍需核对 `t3 connect status`。
+  告警仅在本机保留，无外部推送。
+
+```bash
+systemctl --user list-timers t3-guard.timer
+journalctl --user -u t3-guard.service -p warning --since today
+cd ~/.local/state/selfops/t3-guard
+cat latest.json
+# 首次触发后才有历史快照
+cat last-alert.json
+```
+
+暂停保护时执行 `systemctl --user disable --now t3-guard.timer`，
+再执行 `systemctl --user stop t3-guard.service`，等待标记过期或删除
+`~/.local/state/selfops/t3-guard/hold`。重新启用时执行
+`systemctl --user enable --now t3-guard.timer`。

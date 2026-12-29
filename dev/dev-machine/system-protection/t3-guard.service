@@ -1,0 +1,10 @@
+[Unit]
+Description=Check T3 responsiveness and Agent memory pressure
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B %h/SelfOps/dev/dev-machine/system-protection/t3_guard.py
+TimeoutStartSec=10s
+NoNewPrivileges=yes
+UMask=0077
+SyslogLevelPrefix=yes
