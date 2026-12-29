@@ -17,6 +17,7 @@
 - 系统保护：`/data/swapfile` 8 GiB、`vm.swappiness=10`、journald 上限 1 GiB/保留系统盘 10 GiB 空闲
 - 聚合内存预算：`user.slice` 高水位 26 GiB / 硬上限 30 GiB，`system.slice` 高水位 22 GiB / 硬上限 28 GiB；两者 Swap 上限各 1 GiB
 - 2026-12-29 已应用 `system-protection/apply-t3-isolation.sh`。用户级 `app-t3code.slice` 对下属 Agent 合计设置 MemoryHigh=19G / MemoryMax=22G。同级 `t3code.service` 及其每层祖先设置 MemoryLow=2G。已核对内核值，恢复原有 user.slice 26G / 30G 预算并验证 T3 Connect 可达。
+- 2026-12-29 已运行 `system-protection/apply-gradle-limits.sh`，默认 Gradle 用户目录通过软链接加载 SelfOps 并发策略。Gradle 8.8 和 8.10.2 验证通过，覆盖 Worker、串行项目、测试 fork、空闲超时和同线程互斥。范围与例外见 system-protection/README.md。
 - tmpfs 上限：`/tmp` 4 GiB，`/dev/shm` 2 GiB
 - 管理通道 OOM 保护：NetBird 与 QEMU Guest Agent 为 `-750`；OpenSSH 进程保留自身 `-1000`
 - k3s data-dir：`/data/k3s`

@@ -89,3 +89,29 @@ df -h / /data
 
 Docker log defaults only apply to newly created containers. Existing containers
 retain their configured log options until they are recreated.
+
+## Gradle 并发预算
+
+使用 debian 登录后在 SelfOps 根目录运行 `bash dev/dev-machine/system-protection/apply-gradle-limits.sh`。
+安装脚本在默认 Gradle 用户目录建立两个软链接，遇到其他配置会拒绝覆盖。
+它适用于该用户的 Gradle CLI、Wrapper 和调用 Wrapper 的 just 任务。
+另设 GRADLE_USER_HOME 或使用 -g 的构建需自行加载配置。
+
+- 默认每次构建 4 个 Worker，关闭项目间并行，AutoMQ Scala 后端使用 4 个线程。
+  新守护进程空闲 5 分钟后退出。显式 CLI 参数可覆盖 Gradle 默认值。
+- AutoMQ 默认 maxParallelForks=2。初始化脚本在项目求值结束后将标准 Test 任务的
+  并行 fork 数限制为至多 2，保留已设置的单进程测试。该值按任务计算，
+  不限制测试内部线程、独立 JavaExec 或容器。
+- 同一 T3CODE_THREAD_ID（缺失时使用 CODEX_THREAD_ID）下的顶层构建共享文件锁。
+  另一次调用最多等 120 秒，超时则报错，原构建继续。不同线程之间不互斥。
+  等待方可能已经启动守护进程。锁在构建结束时释放，进程退出也会释放。
+  不要在构建中递归启动独立的 Wrapper。包含构建由外层持锁。
+  为兼容配置缓存，显式启用 configuration cache 时跳过线程锁。
+  非 Agent 会话没有线程 ID 时只应用并发默认值和 Test 限制。
+- 这些设置不限制跨线程的 Gradle 总进程数。总内存仍由 T3 Agent cgroup 限制。
+
+验证时在 AutoMQ 根目录执行 `./gradlew --offline :clients:classes`，
+检查输出包含 `maxParallelForks=2, maxScalacThreads=4`。
+使用相同的测试线程 ID 启动两个独立构建，后者应输出 `SelfOps: waiting`。
+回滚时确认链接指向本目录下的 gradle 文件后，仅移除
+`~/.gradle/gradle.properties` 和 `~/.gradle/init.d/selfops.gradle` 两个链接。

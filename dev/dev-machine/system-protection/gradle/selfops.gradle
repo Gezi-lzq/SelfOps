@@ -1,0 +1,44 @@
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+import org.gradle.api.tasks.testing.Test
+
+// AutoMQ reads maxParallelForks directly. Also cover custom Test tasks,
+// preserving projects that already require serial tests.
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { project ->
+        project.tasks.withType(Test).configureEach { test ->
+            test.maxParallelForks = Math.min(2, test.maxParallelForks)
+        }
+    }
+}
+
+// Client environment follows each invocation, even on a reused daemon.
+// Included builds belong to the outer invocation. buildFinished listeners
+// are incompatible with configuration cache, so leave those builds alone.
+def threadId = System.getenv('T3CODE_THREAD_ID') ?: System.getenv('CODEX_THREAD_ID')
+if (!threadId || gradle.parent != null || gradle.startParameter.configurationCacheRequested) {
+    return
+}
+def lockDir = new File(gradle.gradleUserHomeDir, 'selfops-locks')
+lockDir.mkdirs()
+def key = UUID.nameUUIDFromBytes(threadId.getBytes('UTF-8'))
+def channel = FileChannel.open(new File(lockDir, key.toString()).toPath(),
+    StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+try {
+    def lock = channel.tryLock()
+    if (!lock) {
+        logger.lifecycle('SelfOps: waiting for the previous Gradle build in this agent thread')
+        long deadline = System.nanoTime() + 120_000_000_000L
+        while (!lock && System.nanoTime() < deadline) {
+            Thread.sleep(500)
+            lock = channel.tryLock()
+        }
+        if (!lock) {
+            throw new GradleException('SelfOps: another build in this agent thread is still running after 120s. Retry after it finishes.')
+        }
+    }
+    gradle.buildFinished { channel.close() }
+} catch (Throwable failure) {
+    channel.close()
+    throw failure
+}
