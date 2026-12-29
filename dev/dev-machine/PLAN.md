@@ -69,7 +69,7 @@
 - `/data/swapfile` 提供 8 GiB Swap，`vm.swappiness=10`
 - 聚合内存预算：`user.slice` 高水位 26 GiB / 硬上限 30 GiB，`system.slice` 高水位 22 GiB / 硬上限 28 GiB；两者 Swap 上限各 1 GiB
 - T3 构建隔离：在用户级 `app-t3code.slice` 限制所有下属 Agent 合计 19 GiB 高水位 / 22 GiB 硬上限。对同级 `t3code.service` 和每层祖先设置 2 GiB 的尽力保护，保留远程管理能力。
-- Gradle 默认 4 个 Worker、关闭项目间并行，标准 Test 任务最多 2 个并行 fork，AutoMQ Scala 后端 4 线程，守护进程空闲 5 分钟回收。同一 Agent 线程的普通顶层构建排队。
+- Gradle 默认 8 个 Worker、开启项目间并行，标准 Test 任务最多 2 个并行 fork，AutoMQ Scala 后端 4 线程，守护进程空闲 15 分钟回收。同一 Agent 线程的普通顶层构建排队。
 - tmpfs 上限：`/tmp` 4 GiB，`/dev/shm` 2 GiB
 - NetBird 与 QEMU Guest Agent 使用 `OOMScoreAdjust=-750`；OpenSSH 保留自身更强的 OOM 保护
 - k3s 数据放 `/data/k3s`

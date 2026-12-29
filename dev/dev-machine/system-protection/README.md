@@ -97,8 +97,8 @@ retain their configured log options until they are recreated.
 它适用于该用户的 Gradle CLI、Wrapper 和调用 Wrapper 的 just 任务。
 另设 GRADLE_USER_HOME 或使用 -g 的构建需自行加载配置。
 
-- 默认每次构建 4 个 Worker，关闭项目间并行，AutoMQ Scala 后端使用 4 个线程。
-  新守护进程空闲 5 分钟后退出。显式 CLI 参数可覆盖 Gradle 默认值。
+- 默认每次构建 8 个 Worker，开启项目间并行，AutoMQ Scala 后端使用 4 个线程。
+  新守护进程空闲 15 分钟后退出。显式 CLI 参数可覆盖 Gradle 默认值。
 - AutoMQ 默认 maxParallelForks=2。初始化脚本在项目求值结束后将标准 Test 任务的
   并行 fork 数限制为至多 2，保留已设置的单进程测试。该值按任务计算，
   不限制测试内部线程、独立 JavaExec 或容器。
