@@ -1,6 +1,6 @@
 # 开发机当前状态
 
-最近核对：2026-12-28
+最近核对：2026-12-29
 
 ## 当前状态
 
@@ -27,7 +27,6 @@
 - k3s 版本：`v1.35.5+k3s1`
 - kubectl 版本：`1.36.5`，与 k3s API Server 保持一个 minor 以内
 - k3s 节点状态：`Ready`
-- `cliproxyapi.service` 已停止，未启用自启。unit 指向的 `/home/debian/cliproxyapi` 目录已不存在，当前无 8317 监听。
 - magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.7773`，2026-12-26 核实）；systemd user service `magpie.service` 已启用并运行；API 监听 `*:3425`，Web 管理页监听 `127.0.0.1:3430`；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
 - Obelisk CLI 版本：`0.2.5`
 - Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
@@ -262,7 +261,6 @@
 ## 按需启用
 
 - 需要从 k3s Ingress 管理公网路由时，再评估 Cloudflare 控制器。
-- 重新启用 CLIProxyAPI 前先恢复安装和配置，核对监听范围和所需 provider 的 OAuth 状态，按需开启自启。
 
 ## 2026-10-18 Mihomo DNS 复发与修复
 
@@ -530,3 +528,7 @@ magpie group rule add smart use=$f intent='闲聊、简单问答、翻译、摘�
 - 检查资源与 OOM、存储、备份、网络、系统及用户服务、Docker、本机 k3s、代理、模型目录和调用、会话同步及配置漂移。仅在确认故障后尝试一次受限恢复，复测并在巡检线程汇报。
 - 允许启动意外失败且符合任务条件的 Ducter、Paseo、Ovis、Multica、同步计时器和 Dim 路径单元。可按条件刷新独立 Dim 目录或重试常规同步。禁止强制修复历史、改网络或凭证、重启主机和核心服务。
 - 用 T3 任务列表核对启用状态、下次执行时间与最近结果。调度依赖本机 T3 可用，不能覆盖整机离线。
+
+## 2026-12-29 移除旧用户服务
+
+已从用户级 systemd 移除 `cliproxyapi.service`、`kiro-gateway.service` 和 `alma-server.service`。重载后，三个单元的 `LoadState` 均为 `not-found`。旧单元文件归档在 `~/.local/state/selfops/retired-units-20261229-4cSfjS/`。保留程序、源码、凭证和应用数据。
