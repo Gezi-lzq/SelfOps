@@ -535,3 +535,7 @@ magpie group rule add smart use=$f intent='闲聊、简单问答、翻译、摘�
 ## 2026-12-29 移除旧用户服务
 
 已从用户级 systemd 移除 `cliproxyapi.service`、`kiro-gateway.service` 和 `alma-server.service`。重载后，三个单元的 `LoadState` 均为 `not-found`。旧单元文件归档在 `~/.local/state/selfops/retired-units-20261229-4cSfjS/`。保留程序、源码、凭证和应用数据。
+
+## 2026-12-30 T3 Connect 直连（北京时间）
+
+- Mihomo 原生订阅模板和运行配置已加入 `DOMAIN-SUFFIX,t3.codes,DIRECT`，避免 T3 Connect 访问经过日常代理。10:36 热加载后，6 次 TUN 和 2 次显式代理请求均命中直连并返回 HTTP 302。隧道保持 4 条 QUIC 连接。
