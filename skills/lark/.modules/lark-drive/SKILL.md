@@ -181,9 +181,9 @@ lark-cli drive <resource> <method> [flags] # 调用 API
 
 ### permission.members
 
-  - `auth` — 
+  - `auth` —
   - `create` — 增加协作者权限
-  - `transfer_owner` — 
+  - `transfer_owner` —
 
 ### metas
 

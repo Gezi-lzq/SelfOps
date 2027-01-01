@@ -16,7 +16,7 @@
 
 ## 命令
 
-**单条模式**：`--operation` + 对应字段。  
+**单条模式**：`--operation` + 对应字段。
 **批量模式**：`--todos` JSON 数组（与单条 flags 互斥），一次请求可混合 `add` / `update` / `delete`。
 
 ```bash

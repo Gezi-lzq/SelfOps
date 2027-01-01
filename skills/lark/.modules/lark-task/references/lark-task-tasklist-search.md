@@ -35,4 +35,3 @@ lark-cli task +tasklist-search --query "Q2" --create-time "-30d,+0d"
 1. Build the search keyword and filters from the user's request.
 2. Execute `lark-cli task +tasklist-search ...`
 3. Report the matched tasklists and the next `page_token` if more results exist.
-

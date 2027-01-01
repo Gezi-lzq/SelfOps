@@ -29,7 +29,7 @@ lark-cli base +form-questions-update \
   --table-id <table_id> \
   --form-id <form_id> \
   --questions '[{"id":"q_001","title":"姓名（必填）","required":true},{"id":"q_002","title":"联系方式","required":false}]'
-  
+
 # 更新问题描述（纯文本），同时带回要保留的 title / required / visible_rule
 lark-cli base +form-questions-update \
   --base-token <base_token> \

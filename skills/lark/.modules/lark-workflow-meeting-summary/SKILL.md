@@ -33,7 +33,7 @@ lark-cli auth login --domain vc,drive,minutes  # 含无 note_id 时的妙记备�
 {时间范围} ─► vc +search ──► 会议列表 (meeting_ids)
                    │
                    ▼
-               vc +detail ──► 获取 note_id 
+               vc +detail ──► 获取 note_id
                    │
                    ▼
                note +detail ──► 纪要文档 tokens
