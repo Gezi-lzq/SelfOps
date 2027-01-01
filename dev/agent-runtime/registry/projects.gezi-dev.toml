@@ -18,25 +18,25 @@ scan_dirs = ["/home/debian/work", "/home/debian/SelfOps"]
 
 [projects."@global"]
 agents = ["claude", "codex", "agents", "agy"]
-bundles = ["core", "tools", "memory", "paseo", "lark-core", "ponytail", "mattpocock"]
+bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
 include = [
   "obelisk",
   "skill-management",
   "dev-machine-management",
   "automq-observability",
 ]
-exclude = []
+exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
 
 # Codex provides skill-creator as a system skill and Nowledge Mem as a plugin.
 [projects."@global".agent_overrides.codex]
-bundles = ["core", "tools", "memory", "paseo", "lark-core", "ponytail", "mattpocock"]
+bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
 include = [
   "obelisk",
   "skill-management",
   "dev-machine-management",
   "automq-observability",
 ]
-exclude = ["skill-creator"]
+exclude = ["skill-creator", "ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
 
 # ─────────────────────────────────────────────
 # SelfOps on gezi-dev
