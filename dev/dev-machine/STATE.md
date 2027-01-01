@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+- 2027-01-02 在 Codex 用户配置中将 Nowledge Mem 0.1.79 的 `user_prompt_submit:0:0` 设为 `enabled = false`，取消每轮固定检索提醒。保留启动及压缩恢复指引、独立 Bridge 通知和会话同步。需要用 `NMEM_THREAD_RESUME_V1:` 续接时先恢复该 Hook。插件升级后按命令核对 Hook 用途，勿仅凭序号判断。
+
 - 2027-01-02 归档 Nowledge Mem 的四条全局 Context Rules，后续按需添加。保留身份、个人偏好和主动检索。Codex、Claude Code 与 Antigravity 启动时不注入 Working Memory，仍可手动 `nmem wm read`。原规则和入口备份在 `~/.local/state/selfops/nmem-injection.WcFYII/`。
 - gezi-dev 的 `~/.local/bin/nmem` 链到 `~/.local/lib/selfops/nmem-session-cli`（从 [本机入口](nmem-session-cli) 安装，权限 0755）。它给 Codex 和 Claude Code 的 JSON context 请求加 `--no-working-memory`，识别 Python 启动 Hook 的单独简报回退。实际 CLI 仍由 uv 管理。Antigravity 直接请求 HTTP，在 `~/.gemini/config/plugins/nowledge-mem` 应用[启动补丁](nmem-agy-startup.patch)（基于 26f01bc）。不改 Codex 信任记录。
 - 升级 uv 工具或插件后核对入口和补丁。用 `nmem --json context --source-app codex --no-ensure` 核对 `working_memory.omitted`，复测各宿主启动输出及手动读取。若需重新应用，先检查 uv 实际路径、Hook 参数和 `git apply --check`，不得覆盖其他入口。
