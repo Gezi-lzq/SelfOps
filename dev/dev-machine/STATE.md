@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+- 2027-01-02 已用 `bash dev/environment/link-long-tasks.sh codex claude pi agy` 将 Codex、Claude Code、Pi 和 Antigravity 的全局指令入口链接到 [长任务跟进规则](../environment/long-tasks.md)。Codex 提示词与 Pi 上下文加载器均已离线核对。保留原有 `~/AGENTS.md`。无新增调度任务，跨轮跟进依赖宿主实际提供的唤醒机制。
+
 - 2027-01-01：已安装的 11 个 Matt 技能与 `v1.3.2` 一致。Obelisk CLI 使用稳定版 `0.5.0`，技能固定到同期的 `fc8e584`。飞书 CLI 的 mise 和 Node 全局入口统一为 `1.0.102`，按该版本同步了 8 个模块，保留本地文档创作流程和会议截图指南。
 - 2027-01-01 修复 Obelisk 0.5.0 重复归档告警。41 个 Codex 会话的 100 个压缩分段共用各自的会话 ID，索引器将续段当作子会话校验。用临时迁移程序在副本上按时间连续解析各段，保留各段游标后切换索引。原始文件与已安装 CLI 未改动。官方 CLI 复测 41 个会话均可搜索，123 条告警归零。
 - 保留修复前索引于 `~/.local/state/selfops/obelisk-before-segments-MRNyVo/obelisk.sqlite`，升级前索引于 `~/.local/state/selfops/skill-update-1798803029447/obelisk.sqlite`。本次只修复现有分段索引。0.5.0 遇到新分段或全量重建时仍可能复现，先用副本验证。升级前后其他历史文本差异未全部核实。
