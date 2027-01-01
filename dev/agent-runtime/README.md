@@ -136,6 +136,8 @@ sources in the machine projects file or machine branch.
 
 **plan** — 展开 bundles，对比 scan，生成 skill 级动作（`sync_source`、`create_link`、`update_link`、`remove_path` 等）。输出按项目聚合，相同操作的 agent 合并显示。
 
+对 `owner/repo#ref` 固定版本，plan 会核对本目录 `skills-lock.json` 的来源、ref 和提交记录。缺少记录或版本不匹配时会计划重新同步。未指定 ref 的已安装技能仍按需更新。此检查不检测同一标签移动或本地文件内容变化。
+
 **apply** — 重新计算 plan 并执行。`local_path` copy 到 materialized，`public` 通过 npx 下载，然后用绝对 symlink 分发。更新和移除托管链接需要 `--force`。
 
 ## 配置详解

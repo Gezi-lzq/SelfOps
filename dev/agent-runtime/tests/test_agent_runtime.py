@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 import sys
 import tempfile
@@ -135,6 +136,26 @@ class AgentRuntimeProjectsPathTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.agent_runtime.copy_tree(self.root / "registry", self.project_root)
         self.assertTrue(self.project_root.exists())
+
+    def test_public_cache_requires_matching_pin(self):
+        runtime = self.agent_runtime
+        dest = runtime.CACHE_DIR / "skills/example"
+        dest.mkdir(parents=True)
+        (dest / "SKILL.md").write_text("# example")
+        def check(spec):
+            return runtime.source_sync_action("example", {"source": {"type": "public", "spec": spec}})
+        self.assertIsNone(check("org/repo"))
+        self.assertIsNotNone(check("org/repo#v2"))
+        lock = self.root / "skills-lock.json"
+        lock.write_text(json.dumps({"skills": {"example": {
+            "source": "org/repo", "ref": "v1", "commit": "abc",
+        }}}))
+        self.assertIsNone(check("org/repo#v1"))
+        self.assertIsNotNone(check("org/repo#v2"))
+        self.assertIsNotNone(check("other/repo#v1"))
+        lock.write_text("invalid")
+        with self.assertRaises(SystemExit):
+            check("org/repo#v1")
 
     def test_plan_uses_custom_projects_file(self):
         result = self.agent_runtime.plan(projects_path=self.projects_path)
