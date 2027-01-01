@@ -4,6 +4,10 @@
 
 ## 当前状态
 
+- 2027-01-02 归档 Nowledge Mem 的四条全局 Context Rules，后续按需添加。保留身份、个人偏好和主动检索。Codex、Claude Code 与 Antigravity 启动时不注入 Working Memory，仍可手动 `nmem wm read`。原规则和入口备份在 `~/.local/state/selfops/nmem-injection.WcFYII/`。
+- gezi-dev 的 `~/.local/bin/nmem` 链到 `~/.local/lib/selfops/nmem-session-cli`（从 [本机入口](nmem-session-cli) 安装，权限 0755）。它给 Codex 和 Claude Code 的 JSON context 请求加 `--no-working-memory`，识别 Python 启动 Hook 的单独简报回退。实际 CLI 仍由 uv 管理。Antigravity 直接请求 HTTP，在 `~/.gemini/config/plugins/nowledge-mem` 应用[启动补丁](nmem-agy-startup.patch)（基于 26f01bc）。不改 Codex 信任记录。
+- 升级 uv 工具或插件后核对入口和补丁。用 `nmem --json context --source-app codex --no-ensure` 核对 `working_memory.omitted`，复测各宿主启动输出及手动读取。若需重新应用，先检查 uv 实际路径、Hook 参数和 `git apply --check`，不得覆盖其他入口。
+
 - 2027-01-02 已用 `bash dev/environment/link-long-tasks.sh codex claude pi agy` 将 Codex、Claude Code、Pi 和 Antigravity 的全局指令入口链接到 [长任务跟进规则](../environment/long-tasks.md)。Codex 提示词与 Pi 上下文加载器均已离线核对。保留原有 `~/AGENTS.md`。无新增调度任务，跨轮跟进依赖宿主实际提供的唤醒机制。
 
 - 2027-01-01：已安装的 11 个 Matt 技能与 `v1.3.2` 一致。Obelisk CLI 使用稳定版 `0.5.0`，技能固定到同期的 `fc8e584`。飞书 CLI 的 mise 和 Node 全局入口统一为 `1.0.102`，按该版本同步了 8 个模块，保留本地文档创作流程和会议截图指南。

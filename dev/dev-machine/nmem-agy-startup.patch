@@ -1,0 +1,41 @@
+diff --git a/hooks/session-start.py b/hooks/session-start.py
+index 398209d..c9180f6 100644
+--- a/hooks/session-start.py
++++ b/hooks/session-start.py
+@@ -30,2 +30,4 @@ def read_nmem(args, keys):
+         query = params.copy()
++        if "--no-working-memory" in args:
++            query["include_working_memory"] = "false"
+         if index and "space_id" in query:
+@@ -35,2 +37,4 @@ def read_nmem(args, keys):
+         if isinstance(res, dict) and not res.get("error") and not res.get("_http_error"):
++            if "--no-working-memory" in args and not (res.get("working_memory") or {}).get("omitted"):
++                continue
+             for key in keys:
+@@ -48,2 +52,4 @@ def read_nmem(args, keys):
+                 data = json.loads(result.stdout or "{}")
++                if "--no-working-memory" in args and not (data.get("working_memory") or {}).get("omitted"):
++                    return ""
+                 for key in keys:
+@@ -92,3 +98,3 @@ def read_startup_context(workspace_root=None):
+     context_bundle = read_nmem(
+-        with_startup_args(["context", "--source-app", "google-antigravity"], workspace_root),
++        with_startup_args(["context", "--source-app", "google-antigravity", "--no-working-memory"], workspace_root),
+         ["rendered_markdown", "markdown", "content"],
+@@ -98,16 +104,2 @@ def read_startup_context(workspace_root=None):
+
+-    working_memory = read_nmem(with_space_args(["wm", "read"], workspace_root), ["content"])
+-    if working_memory:
+-        return {"tag": "nowledge_working_memory", "label": "Working Memory", "content": working_memory}
+-
+-    legacy_path = os.path.expanduser("~/ai-now/memory.md")
+-    if os.path.exists(legacy_path):
+-        try:
+-            with open(legacy_path, encoding="utf-8") as f:
+-                content = f.read().strip()
+-                if content:
+-                    return {"tag": "nowledge_working_memory", "label": "legacy Working Memory file", "content": content}
+-        except Exception:
+-            pass
+-
+     return None

@@ -1,0 +1,30 @@
+#!/bin/bash
+# gezi-dev 的 uv 入口。仅对插件启动时的上下文读取应用本机策略。
+set -eu
+cli="$HOME/.local/share/uv/tools/nmem-cli/bin/nmem"
+if [[ ${1-} == --json && ${2-} == context ]]; then
+  args=("$@")
+  for i in "${!args[@]}"; do
+    if [[ ${args[i]} == --source-app ]]; then
+      case ${args[i+1]-} in
+        codex|claude-code)
+          for arg in "$@"; do
+            if [[ $arg == --no-working-memory ]]; then exec "$cli" "$@"; fi
+          done
+          exec "$cli" "$@" --no-working-memory ;;
+      esac
+    fi
+  done
+elif [[ ${1-} == --json && ${2-} == wm && ${3-} == read ]]; then
+  # 启动 Hook 在获取上下文失败时会单独请求简报。手动查询仍交给原 CLI。
+  if [[ -r /proc/$PPID/cmdline && $(readlink "/proc/$PPID/exe") == */python* ]]; then
+    while IFS= read -r -d '' arg; do
+      case "$arg" in
+        */nmem-context.py|*/nmem-hook-context.py|*"runpy.run_path("*"'nmem-context.py'"*)
+          printf '%s\n' '{"content":"Working Memory omitted by local startup policy."}'
+          exit 0 ;;
+      esac
+    done < "/proc/$PPID/cmdline"
+  fi
+fi
+exec "$cli" "$@"
