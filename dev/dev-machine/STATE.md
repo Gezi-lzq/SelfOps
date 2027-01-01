@@ -5,7 +5,8 @@
 ## 当前状态
 
 - 2027-01-01：已安装的 11 个 Matt 技能与 `v1.3.2` 一致。Obelisk CLI 使用稳定版 `0.5.0`，技能固定到同期的 `fc8e584`。飞书 CLI 的 mise 和 Node 全局入口统一为 `1.0.102`，按该版本同步了 8 个模块，保留本地文档创作流程和会议截图指南。
-- Obelisk 0.5.0 增量索引可检索新消息，迁移后保留 2,393 个会话和 54 条摘要。旧 Codex 归档仍有 123 次快照告警，完整重建失败。与升级前索引按文本去重比对，534 条用户文本未逐字匹配。查历史时可回查 `~/.local/state/selfops/skill-update-1798803029447/obelisk.sqlite` 备份。
+- 2027-01-01 修复 Obelisk 0.5.0 重复归档告警。41 个 Codex 会话的 100 个压缩分段共用各自的会话 ID，索引器将续段当作子会话校验。用临时迁移程序在副本上按时间连续解析各段，保留各段游标后切换索引。原始文件与已安装 CLI 未改动。官方 CLI 复测 41 个会话均可搜索，123 条告警归零。
+- 保留修复前索引于 `~/.local/state/selfops/obelisk-before-segments-MRNyVo/obelisk.sqlite`，升级前索引于 `~/.local/state/selfops/skill-update-1798803029447/obelisk.sqlite`。本次只修复现有分段索引。0.5.0 遇到新分段或全量重建时仍可能复现，先用副本验证。升级前后其他历史文本差异未全部核实。
 - Codex 的 Nowledge Mem 使用 `nowledge-community` 市场指定的 `0.1.79`，不跟随仓库未发布的插件版本。其他 Agent 的独立入口按原来源更新了 5 个技能。
 - 2027-01-01：飞书统一从 `lark` 入口按需读取 28 个模块。Matt 技能按机器清单分发。Codex 使用 Nowledge Mem 插件，旧版 7 个入口已从共享目录移除，Claude、Kiro 和 Antigravity 各自保留。
 - 2027-01-01：`skill-management` 与机器清单 `manual_public_skills` 列出的 6 个辅助技能仅显式调用。更新公共缓存后用本机清单重新执行 `agent:apply` 恢复调用策略。
