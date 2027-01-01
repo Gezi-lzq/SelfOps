@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 2027-01-02 Nowledge Mem 启用三条全局规则。原 `context-routing` 已归档，拆为 `project-management`（按需查 PM 总账、总控线程与项目记录，仅明确要求时交接）和 `knowledge-retrieval`（Nowledge Mem 查长期知识，Obelisk 查本机执行证据）。保留 `memory-capture`（主动记忆）。规则正文由 Mem 管理，启动时不注入 PM 总账正文或 Working Memory，每轮固定提醒保持关闭。
+- 2027-01-02 Nowledge Mem 启用四条全局规则。新增 `code-understanding`（按工程意图组织理解，区分本质与偶然复杂性，按需读取 Mem 中的 `intention-group` Skill）。原 `context-routing` 已归档，拆为 `project-management`（按需查 PM 总账、总控线程与项目记录，仅明确要求时交接）和 `knowledge-retrieval`（Nowledge Mem 查长期知识，Obelisk 查本机执行证据）。保留 `memory-capture`（主动记忆）。规则正文由 Mem 管理，启动时不注入 PM 总账正文或 Working Memory，每轮固定提醒保持关闭。
 
 - 2027-01-02 在 Codex 用户配置中将 Nowledge Mem 0.1.79 的 `user_prompt_submit:0:0` 设为 `enabled = false`，取消每轮固定检索提醒。保留启动及压缩恢复指引、独立 Bridge 通知和会话同步。需要用 `NMEM_THREAD_RESUME_V1:` 续接时先恢复该 Hook。插件升级后按命令核对 Hook 用途，勿仅凭序号判断。
 
