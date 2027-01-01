@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 2027-01-02 试用 T3 独立 Codex 实例 `codex-pm`（当前显示名 PM），沿用原生 Codex 配置，仅增加环境变量 `NMEM_AGENT_ID=pm`。Mem 的 `pm` Profile 默认使用 `default` 空间，另有专属规则 `pm-follow-up`。T3 已识别实例，按实例环境独立测试启动、恢复、压缩 Hook 和 MCP 读写通过。PM 项目独立线程使用 gpt-6.3-astra 实测，启动注入 4 条全局规则和 1 条 PM 专属规则，Working Memory 省略，连续两轮 MCP 均返回 pm/default。未切换项目默认入口或定时任务，调度链路待验证。插件 0.1.79 同时指定 Agent 和 Space 时会跳过完整上下文，试用入口不额外设置 Space。
+- 2027-01-02 PM 角色沿用项目内的 AGENTS.md，已移除 T3 实验实例 `codex-pm`、Mem 的 `pm` Profile 和专属规则 `pm-follow-up`。实验确认仅设置 `NMEM_AGENT_ID` 可使启动上下文和连续两轮 MCP 使用同一身份及其默认空间。插件 0.1.79 同时指定 Agent 和 Space 时会跳过完整上下文。项目默认入口与定时任务未切换。
 
 - 2027-01-02 Nowledge Mem 启用四条全局规则。新增 `code-understanding`（按工程意图组织理解，区分本质与偶然复杂性，按需读取 Mem 中的 `intention-group` Skill）。原 `context-routing` 已归档，拆为 `project-management`（按需查 PM 总账、总控线程与项目记录，仅明确要求时交接）和 `knowledge-retrieval`（Nowledge Mem 查长期知识，Obelisk 查本机执行证据）。保留 `memory-capture`（主动记忆）。规则正文由 Mem 管理，启动时不注入 PM 总账正文或 Working Memory，每轮固定提醒保持关闭。
 
