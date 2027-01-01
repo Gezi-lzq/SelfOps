@@ -16,50 +16,34 @@ scan_dirs = ["/home/debian/work", "/home/debian/SelfOps"]
 # Global — gezi-dev
 # ─────────────────────────────────────────────
 
+# 显式选择 Matt 技能，避免上游新增工具自动进入全局目录。
 [projects."@global"]
-agents = ["claude", "codex", "agents", "agy"]
-bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
+agents = ["claude", "codex", "agents", "agy", "kiro"]
+bundles = ["core", "tools", "memory", "lark", "ponytail"]
 include = [
-  "obelisk",
-  "skill-management",
-  "dev-machine-management",
-  "automq-observability",
+  "obelisk", "skill-management", "dev-machine-management", "automq-observability",
+  "code-review", "codebase-design", "diagnosing-bugs", "domain-modeling",
+  "grilling", "implement", "improve-codebase-architecture", "prototype",
+  "research", "tdd", "writing-for-agents",
 ]
-exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
+exclude = []
 
-# The shared Lark suite is installed by the skills CLI. Leave its directories intact.
-[projects."@global".agent_overrides.agents]
-bundles = ["core", "tools", "memory", "ponytail", "mattpocock"]
-include = [
-  "obelisk",
-  "skill-management",
-  "dev-machine-management",
-  "automq-observability",
-]
-exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
-
-# AGY inherits the agents override unless explicitly configured. It has its own root.
-[projects."@global".agent_overrides.agy]
-bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
-include = [
-  "obelisk",
-  "skill-management",
-  "dev-machine-management",
-  "automq-observability",
-]
-exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
-
-# Codex discovers lark-base from the shared suite. Keep the other five invocation policies.
-# Codex provides skill-creator as a system skill and Nowledge Mem as a plugin.
+# Codex 从共享目录发现 lark，记忆功能使用 Nowledge Mem 插件。
 [projects."@global".agent_overrides.codex]
-bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
+bundles = ["core", "tools", "ponytail"]
 include = [
-  "obelisk",
-  "skill-management",
-  "dev-machine-management",
-  "automq-observability",
+  "obelisk", "skill-management", "dev-machine-management", "automq-observability",
+  "code-review", "codebase-design", "diagnosing-bugs", "domain-modeling",
+  "grilling", "implement", "improve-codebase-architecture", "prototype",
+  "research", "tdd", "writing-for-agents",
 ]
-exclude = ["skill-creator", "lark-base", "ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
+exclude = ["skill-creator"]
+
+# Kiro 仅迁移原有的飞书入口。
+[projects."@global".agent_overrides.kiro]
+bundles = ["lark"]
+include = []
+exclude = []
 
 # ─────────────────────────────────────────────
 # SelfOps on gezi-dev
@@ -81,7 +65,7 @@ include = []
 exclude = []
 
 # ─────────────────────────────────────────────
-# Lark full-suite environment on gezi-dev
+# Lark router on gezi-dev
 # ─────────────────────────────────────────────
 
 [projects."/home/debian/lark-env"]

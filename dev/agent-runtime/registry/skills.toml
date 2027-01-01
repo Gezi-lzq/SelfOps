@@ -9,94 +9,11 @@
 
 # ── anthropics/skills ──
 
-# ── larksuite/cli ──
+# ── Unified Lark skill ──
 
-[skills.lark-approval]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-apps]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-attendance]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-base]
-source = { type = "public", spec = "larksuite/cli" }
-model_invocable = true
-
-[skills.lark-calendar]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-contact]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-doc]
-source = { type = "public", spec = "larksuite/cli" }
-model_invocable = false
-
-[skills.lark-drive]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-event]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-im]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-mail]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-markdown]
-source = { type = "public", spec = "larksuite/cli" }
-model_invocable = false
-
-[skills.lark-minutes]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-note]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-okr]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-openapi-explorer]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-shared]
-source = { type = "public", spec = "larksuite/cli" }
-model_invocable = false
-
-[skills.lark-sheets]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-skill-maker]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-slides]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-task]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-vc]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-vc-agent]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-whiteboard]
-source = { type = "public", spec = "larksuite/cli" }
-model_invocable = false
-
-[skills.lark-wiki]
-source = { type = "public", spec = "larksuite/cli" }
-model_invocable = false
-
-[skills.lark-workflow-meeting-summary]
-source = { type = "public", spec = "larksuite/cli" }
-
-[skills.lark-workflow-standup-report]
-source = { type = "public", spec = "larksuite/cli" }
+[skills.lark]
+source = { type = "owned" }
+materialized_path = "../../skills/lark"
 
 # ── mager/frontend-design ──
 
@@ -454,47 +371,12 @@ skills = [
 ]
 
 [bundles.lark-core]
-description = "Feishu / Lark core tools"
-skills = [
-  "lark-base",
-  "lark-doc",
-  "lark-markdown",
-  "lark-shared",
-  "lark-whiteboard",
-  "lark-wiki",
-]
+description = "Feishu / Lark tools"
+skills = ["lark"]
 
 [bundles.lark]
-description = "Feishu / Lark full suite"
-skills = [
-  "lark-approval",
-  "lark-apps",
-  "lark-attendance",
-  "lark-base",
-  "lark-calendar",
-  "lark-contact",
-  "lark-doc",
-  "lark-drive",
-  "lark-event",
-  "lark-im",
-  "lark-mail",
-  "lark-markdown",
-  "lark-minutes",
-  "lark-note",
-  "lark-okr",
-  "lark-openapi-explorer",
-  "lark-shared",
-  "lark-sheets",
-  "lark-skill-maker",
-  "lark-slides",
-  "lark-task",
-  "lark-vc",
-  "lark-vc-agent",
-  "lark-whiteboard",
-  "lark-wiki",
-  "lark-workflow-meeting-summary",
-  "lark-workflow-standup-report",
-]
+description = "Feishu / Lark tools"
+skills = ["lark"]
 
 [bundles.waza]
 description = "Claude-only AI workflow (tw93/Waza)"
