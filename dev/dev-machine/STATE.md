@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+- 2027-01-02 试用 T3 独立 Codex 实例 `codex-pm`（当前显示名 PM），沿用原生 Codex 配置，仅增加环境变量 `NMEM_AGENT_ID=pm`。Mem 的 `pm` Profile 默认使用 `default` 空间，另有专属规则 `pm-follow-up`。T3 已识别实例，按实例环境独立测试启动、恢复、压缩 Hook 和 MCP 读写通过。PM 项目独立线程使用 gpt-6.3-astra 实测，启动注入 4 条全局规则和 1 条 PM 专属规则，Working Memory 省略，连续两轮 MCP 均返回 pm/default。未切换项目默认入口或定时任务，调度链路待验证。插件 0.1.79 同时指定 Agent 和 Space 时会跳过完整上下文，试用入口不额外设置 Space。
+
 - 2027-01-02 Nowledge Mem 启用四条全局规则。新增 `code-understanding`（按工程意图组织理解，区分本质与偶然复杂性，按需读取 Mem 中的 `intention-group` Skill）。原 `context-routing` 已归档，拆为 `project-management`（按需查 PM 总账、总控线程与项目记录，仅明确要求时交接）和 `knowledge-retrieval`（Nowledge Mem 查长期知识，Obelisk 查本机执行证据）。保留 `memory-capture`（主动记忆）。规则正文由 Mem 管理，启动时不注入 PM 总账正文或 Working Memory，每轮固定提醒保持关闭。
 
 - 2027-01-02 在 Codex 用户配置中将 Nowledge Mem 0.1.79 的 `user_prompt_submit:0:0` 设为 `enabled = false`，取消每轮固定检索提醒。保留启动及压缩恢复指引、独立 Bridge 通知和会话同步。需要用 `NMEM_THREAD_RESUME_V1:` 续接时先恢复该 Hook。插件升级后按命令核对 Hook 用途，勿仅凭序号判断。
@@ -12,7 +14,7 @@
 - gezi-dev 的 `~/.local/bin/nmem` 链到 `~/.local/lib/selfops/nmem-session-cli`（从 [本机入口](nmem-session-cli) 安装，权限 0755）。它给 Codex 和 Claude Code 的 JSON context 请求加 `--no-working-memory`，识别 Python 启动 Hook 的单独简报回退。实际 CLI 仍由 uv 管理。Antigravity 直接请求 HTTP，在 `~/.gemini/config/plugins/nowledge-mem` 应用[启动补丁](nmem-agy-startup.patch)（基于 26f01bc）。不改 Codex 信任记录。
 - 升级 uv 工具或插件后核对入口和补丁。用 `nmem --json context --source-app codex --no-ensure` 核对 `working_memory.omitted`，复测各宿主启动输出及手动读取。若需重新应用，先检查 uv 实际路径、Hook 参数和 `git apply --check`，不得覆盖其他入口。
 
-- 2027-01-02 已用 `bash dev/environment/link-long-tasks.sh codex claude pi agy` 将 Codex、Claude Code、Pi 和 Antigravity 的全局指令入口链接到 [长任务跟进规则](../environment/long-tasks.md)。Codex 提示词与 Pi 上下文加载器均已离线核对。保留原有 `~/AGENTS.md`。无新增调度任务，跨轮跟进依赖宿主实际提供的唤醒机制。
+- 2027-01-02 已移除 Codex、Claude Code、Pi 和 Antigravity 的用户级长任务规则软链接，四个运行时均不再通过这些入口加载[长任务跟进规则](../environment/long-tasks.md)。保留原有 `~/AGENTS.md` 和各项目的指令文件。
 
 - 2027-01-01：已安装的 11 个 Matt 技能与 `v1.3.2` 一致。Obelisk CLI 使用稳定版 `0.5.0`，技能固定到同期的 `fc8e584`。飞书 CLI 的 mise 和 Node 全局入口统一为 `1.0.102`，按该版本同步了 8 个模块，保留本地文档创作流程和会议截图指南。
 - 2027-01-01 修复 Obelisk 0.5.0 重复归档告警。41 个 Codex 会话的 100 个压缩分段共用各自的会话 ID，索引器将续段当作子会话校验。用临时迁移程序在副本上按时间连续解析各段，保留各段游标后切换索引。原始文件与已安装 CLI 未改动。官方 CLI 复测 41 个会话均可搜索，123 条告警归零。
