@@ -4,7 +4,8 @@
 
 ## 当前状态
 
-- 2027-01-01：飞书统一从 `lark` 入口按需读取 28 个模块。Matt 技能按机器清单分发。Codex 使用 Nowledge Mem 插件，本机在 `~/.codex/config.toml` 中禁用了共享目录的 7 个旧版记忆入口，其他 Agent 仍可使用。
+- 2027-01-01：飞书统一从 `lark` 入口按需读取 28 个模块。Matt 技能按机器清单分发。Codex 使用 Nowledge Mem 插件，旧版 7 个入口已从共享目录移除，Claude、Kiro 和 Antigravity 各自保留。
+- 2027-01-01：`skill-management` 与机器清单 `manual_public_skills` 列出的 6 个辅助技能仅显式调用。更新公共缓存后用本机清单重新执行 `agent:apply` 恢复调用策略。
 
 - VM：`gezi-dev` / VMID `240`
 - 规格：16 cores / 64 GiB

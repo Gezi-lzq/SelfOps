@@ -190,3 +190,16 @@ class AgentRuntimeProjectsPathTest(unittest.TestCase):
         )
         self.assertIn("disable-model-invocation: true", (skill / "SKILL.md").read_text())
         self.assertIn("allow_implicit_invocation: false", (skill / "agents" / "openai.yaml").read_text())
+
+    def test_manual_public_skill_is_scoped_to_manifest(self):
+        with (self.root / "registry/skills.toml").open("a") as f:
+            f.write('[skills.example]\nsource = { type = "public", spec = "org/repo" }\n')
+        self.projects_path.write_text('manual_public_skills = ["example"]\n')
+        catalog, _ = self.agent_runtime.load_registry(self.projects_path)
+        self.assertFalse(catalog["skills"]["example"]["model_invocable"])
+        self.projects_path.write_text("")
+        catalog, _ = self.agent_runtime.load_registry(self.projects_path)
+        self.assertNotIn("model_invocable", catalog["skills"]["example"])
+        self.projects_path.write_text('manual_public_skills = ["contrib-workflow"]\n')
+        with self.assertRaises(SystemExit):
+            self.agent_runtime.load_registry(self.projects_path)

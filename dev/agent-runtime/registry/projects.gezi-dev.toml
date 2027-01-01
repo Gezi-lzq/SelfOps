@@ -10,6 +10,12 @@
 # Global skills intentionally stay close to registry/projects.toml defaults,
 # while project-local SelfOps skills stay minimal on gezi-dev.
 
+# 公共缓存供多端共用；更新后再次 apply 仍保持手动调用。
+manual_public_skills = [
+  "ponytail", "grilling", "prototype", "writing-for-agents",
+  "implement", "improve-codebase-architecture",
+]
+
 scan_dirs = ["/home/debian/work", "/home/debian/SelfOps"]
 
 # ─────────────────────────────────────────────
@@ -19,6 +25,28 @@ scan_dirs = ["/home/debian/work", "/home/debian/SelfOps"]
 # 显式选择 Matt 技能，避免上游新增工具自动进入全局目录。
 [projects."@global"]
 agents = ["claude", "codex", "agents", "agy", "kiro"]
+bundles = ["core", "tools", "memory", "lark", "ponytail"]
+include = [
+  "obelisk", "skill-management", "dev-machine-management", "automq-observability",
+  "code-review", "codebase-design", "diagnosing-bugs", "domain-modeling",
+  "grilling", "implement", "improve-codebase-architecture", "prototype",
+  "research", "tdd", "writing-for-agents",
+]
+exclude = []
+
+# Codex 也扫描共享目录。旧版 Mem 只分发给拥有独立目录的客户端。
+[projects."@global".agent_overrides.agents]
+bundles = ["core", "tools", "lark", "ponytail"]
+include = [
+  "obelisk", "skill-management", "dev-machine-management", "automq-observability",
+  "code-review", "codebase-design", "diagnosing-bugs", "domain-modeling",
+  "grilling", "implement", "improve-codebase-architecture", "prototype",
+  "research", "tdd", "writing-for-agents",
+]
+exclude = []
+
+# AGY 默认继承 agents，在专属目录保留原有的 Mem 技能。
+[projects."@global".agent_overrides.agy]
 bundles = ["core", "tools", "memory", "lark", "ponytail"]
 include = [
   "obelisk", "skill-management", "dev-machine-management", "automq-observability",

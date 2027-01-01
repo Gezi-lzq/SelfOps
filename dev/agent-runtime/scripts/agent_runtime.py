@@ -121,7 +121,15 @@ def resolve_projects_path(projects_path: str | Path | None = None) -> Path:
 
 
 def load_registry(projects_path: str | Path | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
-    return read_toml(SKILLS_PATH), read_toml(resolve_projects_path(projects_path))
+    catalog = read_toml(SKILLS_PATH)
+    projects = read_toml(resolve_projects_path(projects_path))
+    # Machine preferences may change cached public copies, never tracked skill sources.
+    for name in projects.get("manual_public_skills", []):
+        skill = catalog.get("skills", {}).get(name)
+        if not skill or skill.get("source", {}).get("type") != "public":
+            fail(f"manual_public_skills requires a public skill: {name}")
+        skill["model_invocable"] = False
+    return catalog, projects
 
 
 def resolve_repo_path(raw: str) -> Path:
