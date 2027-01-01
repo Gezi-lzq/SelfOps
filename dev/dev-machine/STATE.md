@@ -76,6 +76,10 @@
   - 复现时在原版服务运行期间进入部署目录，执行 `python3 ~/SelfOps/dev/dev-machine/nmem-wiki.py`。将生成文件通过 `compose.local.yaml` 的 `mem.volumes` 以 `./knowledge-wiki-view-YjzxSoxA.js:/usr/local/share/nowledge-mem/web-dist/assets/knowledge-wiki-view-YjzxSoxA.js:ro` 挂载。回退时仅移除这一挂载。
   - 应用或回退时执行 `NOWLEDGE_COMPOSE_PROJECT_DIR=$PWD docker compose -p docker -f compose.yaml -f compose.updater.yaml -f compose.local.yaml up -d --no-deps --pull never --wait mem`。强制刷新后比对主题列表与索引的代表性记忆。升级后若资源文件名变化，旧挂载不会生效，需重新验证。
   - nmem LLM provider 当前使用本机 Magpie：容器通过 `host.docker.internal:3425` 访问宿主机 `magpie`，映射由该部署目录的 `compose.local.yaml` 提供；API key 仅保存在服务配置中
+  - 2027-01-01 核对：nmem 的 `default` 和 `background` 均通过 Magpie 调用。`default` 使用 `group/nmem-astra-low`，唯一成员为 `codex/gpt-6.3-astra:low`，思考等级固定为 `low`。`background` 使用 `auto/deepseek-v4.1-flash`。
+  - 2026-12-29：nmem 默认模型曾使用 `auto/gpt-6.3-astra`。当时记录的 nmem 0.10.145 手动会话提炼使用后台模型。
+  - 2026-12-30：移除临时历史补提炼和冲突审阅脚本及服务，改用 nmem 原生后台任务提炼会话。
+  - 用 `nmem config provider list` 核对用途分配，用 `magpie group nmem-astra-low` 核对组成员。该组由 `magpie group add nmem-astra-low models=codex/gpt-6.3-astra:low` 创建，通过 `nmem config provider purpose set default --provider magpie --model group/nmem-astra-low` 设为默认。
   - controller：`nmemctl 2.4.0`
   - Docker 发布 `0.0.0.0:14242` 和 `[::]:14242`。内置 Access Anywhere 已停止，自动启动关闭。共享 Named Tunnel 提供 Web、REST 和 MCP。
   - 2026-12-26：GitHub Actions 51987241974 移除 Mem MCP 的 404 规则，51987354828 确认无剩余变更。更新器同期将 Mem 升至 `0.10.145`。公网 `/mcp` 和 `/remote-api/mcp/` 匿名初始化返回 401，使用 Mem API key 初始化和 `tools/list` 均返回 200，各列出 76 个工具。
@@ -494,7 +498,7 @@
 
 ## 2026-12-29 Magpie 默认模型（北京时间）
 
-- Claude Code、Pi、Dim 和 Ducter 默认使用 `auto/deepseek-v4.1-flash`。Claude Code 使用 Magpie 生成的 `[1m]` 标记。Codex 保留 `gpt-6.3-astra`，Nowledge Mem 暂留 GPT-6.2 Sol。
+- 当时 Claude Code、Pi、Dim 和 Ducter 默认使用 `auto/deepseek-v4.1-flash`。Claude Code 使用 Magpie 生成的 `[1m]` 标记。Codex 保留 `gpt-6.3-astra`。Ducter 当天稍后切换到 `magpie/group/smart`，见下方智能路由记录。Nowledge Mem 的当前分工见上方 LLM provider 记录。
 - `automq-gpt` 新增三个可选入口。用 `magpie group add <名称> models=automq-gpt/<模型> routing=smart listed=no` 建立 `group/glm-5.4`、`group/kimi-k3.1-pro` 和 `group/qwen4-max`，模型名与组 ID 去掉前缀后一致。共 9 组、16 个入口。未启用任务分类器。
 - 三个新增组和 Claude Code、Pi、Dim 默认调用均返回 OK。修改目录后运行 [refresh-models](./dim/refresh-models) 同步 Pi、Dim 和 T3 Dim。
 
