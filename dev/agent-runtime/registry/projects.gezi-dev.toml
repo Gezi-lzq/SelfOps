@@ -27,6 +27,29 @@ include = [
 ]
 exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
 
+# The shared Lark suite is installed by the skills CLI. Leave its directories intact.
+[projects."@global".agent_overrides.agents]
+bundles = ["core", "tools", "memory", "ponytail", "mattpocock"]
+include = [
+  "obelisk",
+  "skill-management",
+  "dev-machine-management",
+  "automq-observability",
+]
+exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
+
+# AGY inherits the agents override unless explicitly configured. It has its own root.
+[projects."@global".agent_overrides.agy]
+bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
+include = [
+  "obelisk",
+  "skill-management",
+  "dev-machine-management",
+  "automq-observability",
+]
+exclude = ["ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
+
+# Codex discovers lark-base from the shared suite. Keep the other five invocation policies.
 # Codex provides skill-creator as a system skill and Nowledge Mem as a plugin.
 [projects."@global".agent_overrides.codex]
 bundles = ["core", "tools", "memory", "lark-core", "ponytail", "mattpocock"]
@@ -36,7 +59,7 @@ include = [
   "dev-machine-management",
   "automq-observability",
 ]
-exclude = ["skill-creator", "ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
+exclude = ["skill-creator", "lark-base", "ask-matt", "retro", "wait-what", "to-questionnaire", "grill-me", "grill-with-docs", "handoff"]
 
 # ─────────────────────────────────────────────
 # SelfOps on gezi-dev
