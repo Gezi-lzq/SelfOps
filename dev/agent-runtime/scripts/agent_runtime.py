@@ -332,6 +332,22 @@ def skill_dest(skill_name: str, skill: dict[str, Any]) -> Path:
     return resolve_repo_path(raw)
 
 
+def matches_public_pin(name: str, spec: str) -> bool:
+    """Unpinned sources are refreshed explicitly. Pinned sources need lock evidence."""
+    repo, _, ref = spec.partition("#")
+    if not ref:
+        return True
+    lock = ROOT / "skills-lock.json"
+    if not lock.is_file():
+        return False
+    try:
+        record = json.loads(lock.read_text(encoding="utf-8"))["skills"].get(name)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        fail(f"invalid skills lock: {lock}")
+    return (isinstance(record, dict) and record.get("source") == repo
+            and record.get("ref") == ref and bool(record.get("commit")))
+
+
 def source_sync_action(skill_name: str, skill: dict[str, Any]) -> Action | None:
     source = skill.get("source", {})
     source_type = source.get("type", "owned")
@@ -354,8 +370,8 @@ def source_sync_action(skill_name: str, skill: dict[str, Any]) -> Action | None:
         spec = source.get("spec") or source.get("repo")
         if not spec:
             return Action("config_error", skill=skill_name, source=source, reason="public source requires spec or repo")
-        if dest.exists() and (dest / "SKILL.md").exists():
-            return None  # already cached
+        if (dest / "SKILL.md").is_file() and matches_public_pin(skill_name, spec):
+            return None
         return Action("sync_source", skill=skill_name, path=str(dest), points_to=str(spec), source=source)
 
     return Action("config_error", skill=skill_name, source=source, reason=f"unsupported source type: {source_type}")
@@ -515,8 +531,8 @@ def sync_public_batch(spec: str, skill_names: list[str]) -> None:
     subprocess.run(command, cwd=ROOT, check=True)
     for name in skill_names:
         dest = CACHE_DIR / "skills" / name
-        if not (dest / "SKILL.md").exists():
-            fail(f"public skill did not produce {name}/SKILL.md: {spec}")
+        if not (dest / "SKILL.md").is_file() or not matches_public_pin(name, spec):
+            raise RuntimeError(f"public skill did not resolve to {spec}: {name}")
 
 
 def remove_path(path: Path) -> None:
