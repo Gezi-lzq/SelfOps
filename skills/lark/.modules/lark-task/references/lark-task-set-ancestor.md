@@ -29,4 +29,3 @@ lark-cli task +set-ancestor --task-id "guid_1"
 
 > [!CAUTION]
 > This is a **Write Operation** -- You must confirm the user's intent before executing.
-

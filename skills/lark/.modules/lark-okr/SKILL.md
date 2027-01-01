@@ -172,5 +172,3 @@ Shortcut 是对常用操作的高级封装（`lark-cli okr +<verb> [flags]`）�
 - 待办任务管理 → 使用 [`lark-task`](../lark-task/SKILL.md)
 - 日程安排 → 使用 [`lark-calendar`](../lark-calendar/SKILL.md)
 - 绩效评估 → 使用 [`lark-openapi-explorer`](../lark-openapi-explorer/SKILL.md) 查找原生接口
-
-
