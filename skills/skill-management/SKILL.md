@@ -1,5 +1,6 @@
 ---
 name: skill-management
+disable-model-invocation: true
 description: |
   Manage SelfOps skills and agent-runtime desired state. Use when auditing skill state, adding or updating public skills, creating SelfOps-owned skills under the repository root skills/ directory, editing dev/agent-runtime/registry/skills.toml or registry/projects.toml, reconciling global or project skill symlinks, handling stale public skill caches, or explaining how local skills are maintained.
 ---
