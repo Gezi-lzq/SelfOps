@@ -36,6 +36,7 @@
 - Obelisk agent skill：全局安装，供各项目按需查询历史证据
 - `herdr-web-cloudflared-named.service` 承载[共享 Named Tunnel](./terraform/cloudflare/)。仅 Ovis 使用 Cloudflare Access。
 - Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
+- 2027-01-01 主动停止 Paseo 和 Ovis，并关闭 `paseo-daemon.service` 和 `ovis.service` 的用户级自启。保留配置和数据，按需手动启动。巡检时不要求这两个服务常驻或入口可用。
 - [Ovis](./ovis/) 0.5.19 连接 Herdr Core 0.1.23。`https://ovis.gezi.fyi/` 回源 `127.0.0.1:23001`，使用 Google 单账号 Access、Tunnel JWT 校验和 Ovis 设备配对。2026-12-28 Actions 52227050351 已完成域名切换。Alma 已停用，保留数据。
 - `herdr-web-proxy.service` 只为 Magpie Web 提供 8781 反代，独立于 Ovis。
 - `ducter.service`：Ducter [`0.1.311`](https://github.com/wey-gu/ducter/releases/tag/v0.1.311)（2026-12-27，Linux x64，`d74fc39`），监听 `127.0.0.1:7777`，数据目录 `~/.ducter`。Named Tunnel 将 `https://ducter.gezi.fyi` 直接转到本机端口，使用原生设备配对。
