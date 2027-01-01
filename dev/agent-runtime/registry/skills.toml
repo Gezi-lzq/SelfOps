@@ -277,7 +277,7 @@ source = { type = "owned" }
 materialized_path = "../../skills/dev-machine-management"
 
 [skills.obelisk]
-source = { type = "public", spec = "tommy0103/obelisk-skill" }
+source = { type = "public", spec = "tommy0103/obelisk-skill#fc8e5846a9bc81d7c79bd2102093f4fe9e10577e" }
 
 # ── Project-local skills ──
 

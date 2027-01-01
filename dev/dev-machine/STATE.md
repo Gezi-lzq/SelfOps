@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+- 2027-01-01：已安装的 11 个 Matt 技能与 `v1.3.2` 一致。Obelisk CLI 使用稳定版 `0.5.0`，技能固定到同期的 `fc8e584`。飞书 CLI 的 mise 和 Node 全局入口统一为 `1.0.102`，按该版本同步了 8 个模块，保留本地文档创作流程和会议截图指南。
+- Codex 的 Nowledge Mem 使用 `nowledge-community` 市场指定的 `0.1.79`，不跟随仓库未发布的插件版本。其他 Agent 的独立入口按原来源更新了 5 个技能。
 - 2027-01-01：飞书统一从 `lark` 入口按需读取 28 个模块。Matt 技能按机器清单分发。Codex 使用 Nowledge Mem 插件，旧版 7 个入口已从共享目录移除，Claude、Kiro 和 Antigravity 各自保留。
 - 2027-01-01：`skill-management` 与机器清单 `manual_public_skills` 列出的 6 个辅助技能仅显式调用。更新公共缓存后用本机清单重新执行 `agent:apply` 恢复调用策略。
 
