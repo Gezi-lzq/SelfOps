@@ -37,9 +37,10 @@
 - kubectl 版本：`1.36.5`，与 k3s API Server 保持一个 minor 以内
 - k3s 节点状态：`Ready`
 - magpie CLI：`/home/debian/.local/bin/magpie`（版本 `0.1.7773`，2026-12-26 核实）；systemd user service `magpie.service` 已启用并运行；API 监听 `*:3425`，Web 管理页监听 `127.0.0.1:3430`；Kiro 通过 `dev/dev-machine/magpie/plugins/kiro-local` 本地插件运行，请求不发送 `modelId`；Claude Code 当前直接使用 `codex/gpt-6-luna`，Codex 使用 `gpt-6.2-sol`，Pi 使用 `magpie/gpt-6-sol`；已建立 `group/openrouter-free`，按顺序使用 4 个 OpenRouter 免费模型，仅手动选择，不替换现有 agent 路由；Web Search 当前按顺序使用 You.com（无 key，Magpie 标注每日 100 次）和 Firecrawl（key 仅保存在本机 Magpie 配置）
-- Obelisk CLI 版本：`0.2.5`
-- Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，数据源为本机 Claude Code 与 Codex transcript
-- Obelisk agent skill：全局安装，供各项目按需查询历史证据
+- Obelisk CLI 版本：`0.5.0`（mise 管理）
+- Obelisk 索引：`/home/debian/.obelisk/obelisk.sqlite`，当前索引包含本机 Claude Code、Codex、Pi、Kiro 和 Antigravity CLI 会话
+- Obelisk 技能由 SelfOps 统一分发。`obelisk install` 仅安装技能，更新时沿用仓库固定版本。
+- 按[官方安装说明](https://github.com/tommy0103/obelisk#install-manually)，首次查询自动建索引，后续增量刷新。升级前备份索引，升级后用 `obelisk --version` 和 `obelisk --query` 验证版本、检索及最新消息时间。仅在确需全量重建且历史来源完整时使用 `obelisk --build`。
 - `herdr-web-cloudflared-named.service` 承载[共享 Named Tunnel](./terraform/cloudflare/)。仅 Ovis 使用 Cloudflare Access。
 - Magpie Web：`https://magpie.gezi.fyi` 经 Caddy `127.0.0.1:8781` 转发到 `127.0.0.1:3430`，使用 Magpie Web key 登录。`MAGPIE_WEB_URL` 和 `MAGPIE_PUBLIC_URL` 均设为该域名。移除 Access 后用户已确认插件页恢复。
 - 2027-01-01 主动停止 Paseo 和 Ovis，并关闭 `paseo-daemon.service` 和 `ovis.service` 的用户级自启。保留配置和数据，按需手动启动。巡检时不要求这两个服务常驻或入口可用。
